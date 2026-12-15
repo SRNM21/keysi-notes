@@ -256,6 +256,68 @@ void main() {
       expect(FolderUtils.findFolderById(folders, 'f1')?.name, 'Work');
       expect(FolderUtils.findFolderById(folders, 'missing'), isNull);
     });
+
+    test(
+      'validateName and isDuplicateName reject duplicates case-insensitively and exclude edited folder',
+      () {
+        final DateTime now = DateTime(2026, 10, 10);
+        final List<Folder> folders = <Folder>[
+          Folder(
+            id: 'f1',
+            name: 'Work',
+            isPinned: false,
+            noteCount: 0,
+            createdAt: now,
+            updatedAt: now,
+          ),
+          Folder(
+            id: 'f2',
+            name: 'Personal',
+            isPinned: false,
+            noteCount: 0,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        ];
+
+        expect(
+          FolderUtils.validateName('   ', existingFolders: folders),
+          AppStrings.folderNameRequiredError,
+        );
+        expect(
+          FolderUtils.validateName('Work', existingFolders: folders),
+          AppStrings.folderNameDuplicateError,
+        );
+        expect(
+          FolderUtils.validateName('  work  ', existingFolders: folders),
+          AppStrings.folderNameDuplicateError,
+        );
+        expect(
+          FolderUtils.validateName('all', existingFolders: folders),
+          AppStrings.folderNameDuplicateError,
+        );
+        expect(
+          FolderUtils.validateName(
+            'WORK',
+            existingFolders: folders,
+            excludeFolderId: 'f1',
+          ),
+          isNull,
+        );
+        expect(
+          FolderUtils.validateName(
+            'personal',
+            existingFolders: folders,
+            excludeFolderId: 'f1',
+          ),
+          AppStrings.folderNameDuplicateError,
+        );
+        expect(
+          FolderUtils.validateName('Travel', existingFolders: folders),
+          isNull,
+        );
+      },
+    );
   });
 
   group('AddReminderBloc', () {

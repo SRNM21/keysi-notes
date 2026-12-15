@@ -69,6 +69,8 @@ class AppStrings {
   static const String editFolderTitle = 'Edit Folder';
   static const String folderNameHint = 'Folder name';
   static const String folderNameRequiredError = 'Folder name is required';
+  static const String folderNameDuplicateError =
+      'A folder with this name already exists';
   static const String folderAddedMessage = 'New folder is added!';
   static const String folderUpdatedMessage = 'Folder is updated!';
   static const String moveToFolderTitle = 'Move to folder';

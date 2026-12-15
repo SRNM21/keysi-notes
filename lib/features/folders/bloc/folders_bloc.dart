@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:keysi_notes/core/contracts/folder_repository.dart';
 import 'package:keysi_notes/features/folders/domain/entities/folder.dart';
 import 'package:keysi_notes/features/folders/domain/usecases/index.dart';
 import 'package:keysi_notes/features/notes/domain/usecases/get_note_count.dart';
@@ -81,8 +82,24 @@ class FoldersBloc extends Bloc<FoldersEvent, FoldersState> {
     Emitter<FoldersState> emit,
   ) => _runMutation(() => pinFolders(event.ids, event.isPinned), emit);
 
-  Future<void> _onAddFolder(AddFolderEvent event, Emitter<FoldersState> emit) =>
-      _runMutation(() => addFolder(event.name), emit);
+  Future<void> _onAddFolder(
+    AddFolderEvent event,
+    Emitter<FoldersState> emit,
+  ) async {
+    final String trimmed = event.name.trim();
+    if (trimmed.isEmpty) {
+      return;
+    }
+
+    if (state is FoldersLoaded) {
+      final FoldersLoaded current = state as FoldersLoaded;
+      if (FolderUtils.isDuplicateName(current.folders, trimmed)) {
+        return;
+      }
+    }
+
+    await _runNameMutation(() => addFolder(trimmed), emit);
+  }
 
   Future<void> _onDeleteFolderEvent(
     DeleteFoldersEvent event,
@@ -95,7 +112,44 @@ class FoldersBloc extends Bloc<FoldersEvent, FoldersState> {
   Future<void> _onEditFolderEvent(
     EditFolderEvent event,
     Emitter<FoldersState> emit,
-  ) => _runMutation(() => updateFolder(event.folder), emit);
+  ) async {
+    final String trimmed = event.folder.name.trim();
+    if (trimmed.isEmpty) {
+      return;
+    }
+
+    if (state is FoldersLoaded) {
+      final FoldersLoaded current = state as FoldersLoaded;
+      if (FolderUtils.isDuplicateName(
+        current.folders,
+        trimmed,
+        excludeFolderId: event.folder.id,
+      )) {
+        return;
+      }
+    }
+
+    await _runNameMutation(
+      () => updateFolder(event.folder.copyWith(name: trimmed)),
+      emit,
+    );
+  }
+
+  Future<void> _runNameMutation(
+    Future<Object?> Function() action,
+    Emitter<FoldersState> emit,
+  ) async {
+    try {
+      await action();
+      await _reloadFolders(emit);
+    } on DuplicateFolderNameException {
+      if (state is! FoldersLoaded) {
+        await _reloadFolders(emit);
+      }
+    } catch (e) {
+      emit(FoldersError(e.toString()));
+    }
+  }
 
   Future<void> _runMutation(
     Future<Object?> Function() action,
