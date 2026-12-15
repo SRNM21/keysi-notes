@@ -9,6 +9,7 @@ import 'package:keysi_notes/features/notes/domain/entities/note.dart';
 import 'package:keysi_notes/features/notes/views/pages/home_page.dart';
 import 'package:keysi_notes/features/settings/views/pages/about_page.dart';
 import 'package:keysi_notes/features/settings/views/pages/settings_page.dart';
+import 'package:keysi_notes/features/shared/views/layouts/back_to_exit_scope.dart';
 import 'package:keysi_notes/features/vault/views/pages/vault_page.dart';
 
 GoRouter appRouter() => GoRouter(
@@ -17,9 +18,11 @@ GoRouter appRouter() => GoRouter(
     GoRoute(
       path: AppRoutes.home,
       builder: (BuildContext context, GoRouterState state) {
-        return HomePage(
-          selectedFolderId:
-              state.uri.queryParameters[AppRoutes.folderQueryParam],
+        return BackToExitScope(
+          child: HomePage(
+            selectedFolderId:
+                state.uri.queryParameters[AppRoutes.folderQueryParam],
+          ),
         );
       },
     ),
@@ -49,16 +52,17 @@ GoRouter appRouter() => GoRouter(
     GoRoute(
       path: AppRoutes.folders,
       builder: (BuildContext context, GoRouterState state) =>
-          const FoldersPage(),
+          const BackToExitScope(child: FoldersPage()),
     ),
     GoRoute(
       path: AppRoutes.vault,
-      builder: (BuildContext context, GoRouterState state) => const VaultPage(),
+      builder: (BuildContext context, GoRouterState state) =>
+          const BackToExitScope(child: VaultPage()),
     ),
     GoRoute(
       path: AppRoutes.settings,
       builder: (BuildContext context, GoRouterState state) =>
-          const SettingsPage(),
+          const BackToExitScope(child: SettingsPage()),
       routes: <RouteBase>[
         GoRoute(
           path: AppRoutes.settingsAboutRelative,
@@ -70,7 +74,7 @@ GoRouter appRouter() => GoRouter(
     GoRoute(
       path: AppRoutes.calendar,
       builder: (BuildContext context, GoRouterState state) =>
-          const CalendarPage(),
+          const BackToExitScope(child: CalendarPage()),
       routes: <RouteBase>[
         GoRoute(
           path: AppRoutes.calendarReminderNewRelative,

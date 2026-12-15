@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:keysi_notes/core/config/app_dimensions.dart';
 import 'package:keysi_notes/core/extensions/theme.dart';
 import 'package:keysi_notes/core/utils/logger.dart';
 
@@ -11,7 +12,12 @@ class Messenger {
   static GlobalKey<ScaffoldMessengerState> get scaffoldMessengerKey =>
       _scaffoldMessengerKey;
 
-  static void showSnackBar({required Widget content, bool isError = false}) {
+  static void showSnackBar({
+    required Widget content,
+    bool isError = false,
+    Duration? duration,
+    bool clearCurrent = false,
+  }) {
     final ScaffoldMessengerState? state = _scaffoldMessengerKey.currentState;
     if (state == null) return;
 
@@ -20,9 +26,13 @@ class Messenger {
         : null;
 
     try {
+      if (clearCurrent) {
+        state.clearSnackBars();
+      }
       state.showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
+          duration: duration ?? AppDimensions.defaultSnackBarDuration,
           backgroundColor: isError ? colors?.errorContainer : null,
           closeIconColor: isError ? colors?.onErrorContainer : null,
           content: DefaultTextStyle.merge(

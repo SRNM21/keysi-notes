@@ -2,6 +2,7 @@ class AppStrings {
   const AppStrings._();
 
   static const String appTitle = 'Keysi Notes';
+  static const String pressBackAgainToExitMessage = 'Press back again to exit';
   static const String allFolderId = 'all';
   static const String allFoldersLabel = 'All';
 

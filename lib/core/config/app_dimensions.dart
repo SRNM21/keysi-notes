@@ -16,6 +16,8 @@ class AppDimensions {
   static const Duration shakeAnimationDuration = Duration(milliseconds: 350);
   static const Duration autoSaveDebounceDuration = Duration(seconds: 2);
   static const Duration autoSaveStatusResetDuration = Duration(seconds: 2);
+  static const Duration backToExitDuration = Duration(seconds: 2);
+  static const Duration defaultSnackBarDuration = Duration(seconds: 4);
   static const Duration oneSecondDuration = Duration(seconds: 1);
   static const Duration defaultEventDuration = Duration(hours: 1);
 
