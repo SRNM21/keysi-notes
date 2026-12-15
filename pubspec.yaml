@@ -1,0 +1,66 @@
+name: keysi_notes
+description: "A personal encrypted notes, checklists, private vault, and calendar reminders app."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.5
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  go_router: ^17.3.0
+  flutter_bloc: ^9.1.1
+  drift: ^2.34.2
+  path: ^1.9.0
+  path_provider: ^2.1.2
+  uuid: ^4.3.3
+  lucide_icons_flutter: ^3.1.15
+  equatable: ^2.1.0
+  intl: ^0.20.3
+  stack_trace: ^1.12.1
+  cryptography: ^2.9.0
+  flutter_secure_storage: ^11.2.0
+  sqlite3: ^3.5.2
+  flutter_local_notifications: ^22.3.3
+  timezone: ^0.11.2
+  flutter_timezone: ^5.1.1
+  file_picker: ^13.6.3
+  url_launcher: ^6.3.3
+  package_info_plus: ^10.2.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  build_runner: ^2.4.8
+  drift_dev: ^2.16.0
+  flutter_lints: ^6.0.0
+  flutter_native_splash: ^2.4.7
+  flutter_launcher_icons: ^0.14.4
+
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/PIN_RIBBON.png
+    - assets/images/MOFU_ABOUT_1.png
+    - assets/images/MOFU_ABOUT_2.png
+
+  fonts:
+    - family: DynaPuff
+      fonts:
+        - asset: assets/fonts/DynaPuff/static/DynaPuff-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/DynaPuff/static/DynaPuff-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/DynaPuff/static/DynaPuff-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/DynaPuff/static/DynaPuff-Bold.ttf
+          weight: 700

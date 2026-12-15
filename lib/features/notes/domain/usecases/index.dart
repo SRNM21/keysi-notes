@@ -1,0 +1,11 @@
+export 'package:keysi_notes/features/notes/domain/usecases/add_note.dart';
+export 'package:keysi_notes/features/notes/domain/usecases/delete_notes.dart';
+export 'package:keysi_notes/features/notes/domain/usecases/get_note.dart';
+export 'package:keysi_notes/features/notes/domain/usecases/get_note_count.dart';
+export 'package:keysi_notes/features/notes/domain/usecases/get_private_notes.dart';
+export 'package:keysi_notes/features/notes/domain/usecases/get_public_notes.dart';
+export 'package:keysi_notes/features/notes/domain/usecases/hide_notes.dart';
+export 'package:keysi_notes/features/notes/domain/usecases/move_notes.dart';
+export 'package:keysi_notes/features/notes/domain/usecases/pin_notes.dart';
+export 'package:keysi_notes/features/notes/domain/usecases/unhide_notes.dart';
+export 'package:keysi_notes/features/notes/domain/usecases/update_note.dart';

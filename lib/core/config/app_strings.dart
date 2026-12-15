@@ -1,0 +1,446 @@
+class AppStrings {
+  const AppStrings._();
+
+  static const String appTitle = 'Keysi Notes';
+  static const String allFolderId = 'all';
+  static const String allFoldersLabel = 'All';
+
+  static const String mainViewsSectionLabel = 'MAIN VIEWS';
+  static const String foldersSectionLabel = 'FOLDERS';
+  static const String sidebarNotesTitle = 'Notes';
+  static const String sidebarVaultTitle = 'Private Vault';
+  static const String sidebarCalendarTitle = 'Calendar & Reminders';
+  static const String sidebarSettingsTitle = 'Settings';
+  static const String manageAction = 'Manage';
+
+  static const String closeTooltip = 'Close';
+  static const String backTooltip = 'Back';
+  static const String sidebarTooltip = 'Sidebar';
+  static const String moveTooltip = 'Move';
+  static const String clearSelectionTooltip = 'Clear selection';
+  static const String selectAllTooltip = 'Select all';
+  static const String clearSearchTooltip = 'Clear search';
+  static const String previousYearTooltip = 'Previous year';
+  static const String previousMonthTooltip = 'Previous month';
+  static const String nextYearTooltip = 'Next year';
+  static const String nextMonthTooltip = 'Next month';
+  static const String switchToMonthViewTooltip = 'Switch to month view';
+  static const String switchToYearViewTooltip = 'Switch to year view';
+  static const String jumpToTodayTooltip = 'Jump to today';
+  static const String saveReminderTooltip = 'Save Reminder';
+  static const String clearKeypadTooltip = 'Clear PIN';
+  static const String backspaceTooltip = 'Backspace';
+  static const String createMenuTooltip = 'Create note or list';
+  static const String closeCreateMenuTooltip = 'Close create menu';
+
+  static const String cancelAction = 'Cancel';
+  static const String deleteAction = 'Delete';
+  static const String confirmDeleteAction = 'Yes, Delete';
+  static const String hideAction = 'Hide';
+  static const String moveToPublicAction = 'Move to public';
+  static const String moveAction = 'Move';
+  static const String pinAction = 'Pin';
+  static const String unpinAction = 'Unpin';
+  static const String editAction = 'Edit';
+  static const String saveAction = 'Save';
+  static const String createAction = 'Create';
+  static const String doneAction = 'Done';
+  static const String todayLabel = 'Today';
+
+  static const String newNoteAction = 'new note';
+  static const String newListAction = 'new list';
+  static const String searchNotesHint = 'Search notes';
+  static const String previewTitleDefault = 'Untitled';
+  static const String ellipsis = '...';
+  static const String matchSingular = 'match';
+  static const String matchPlural = 'matches';
+  static const String noteSingular = 'note';
+  static const String folderSingular = 'folder';
+  static const String characterSingular = 'character';
+  static const String itemSingular = 'item';
+  static const String emptyNotesTitle = 'No notes yet';
+  static const String emptyNotesMessage = 'Tap + to create your first note';
+  static const String permanentDeleteWarning =
+      'This action is permanent and cannot be undone.';
+
+  static const String foldersHeaderTitle = 'Folders';
+  static const String newFolderTitle = 'New Folder';
+  static const String editFolderTitle = 'Edit Folder';
+  static const String folderNameHint = 'Folder name';
+  static const String folderNameRequiredError = 'Folder name is required';
+  static const String folderAddedMessage = 'New folder is added!';
+  static const String folderUpdatedMessage = 'Folder is updated!';
+  static const String moveToFolderTitle = 'Move to folder';
+  static const String deleteFoldersWarning =
+      'Choose what should happen to the notes inside. '
+      'This action is permanent and cannot be undone.';
+  static const String deleteFoldersKeepNotes = 'Delete folders, keep notes';
+  static const String deleteFoldersAndNotes = 'Delete folders and notes';
+
+  static const String noteEditorTitleHint = 'Title';
+  static const String noteEditorContentHint = 'Start typing';
+  static const String noteEditorListHint = 'New item';
+  static const String noteNotFoundError = 'Note not found';
+  static const String folderUnavailableError =
+      'Selected folder is no longer available';
+
+  static const String vaultHeaderTitle = 'Secret Vault';
+  static const String vaultPinPrompt =
+      'Enter the 4-digit PIN to view hidden notes';
+  static const String vaultEmptyTitle = 'No hidden notes';
+  static const String vaultEmptyMessage =
+      'Your secret vault is currently empty';
+  static const String vaultNoSearchMatchTitle = 'No matching notes';
+  static const String invalidPinMessage = 'Incorrect PIN.';
+  static const String timeoutMessage =
+      'Too many incorrect attempts. Please try again later.';
+  static const String defaultTimeoutMessage =
+      'Too many incorrect PIN attempts.';
+  static const String verifyPinErrorMessage =
+      'Unable to verify PIN. Please try again.';
+  static const String loadHiddenNotesErrorMessage =
+      'Unable to load hidden notes. Please try again.';
+  static const String keypadClearKey = 'CLR';
+  static const String keypadBackspaceKey = 'BACKSPACE';
+  static const List<List<String>> numericKeypadRows = <List<String>>[
+    <String>['1', '2', '3'],
+    <String>['4', '5', '6'],
+    <String>['7', '8', '9'],
+    <String>[keypadClearKey, '0', keypadBackspaceKey],
+  ];
+
+  static const String calendarHeaderTitle = 'Calendar';
+  static const String calendarRemindersTitle = 'Reminders & Events';
+  static const String calendarEmptyRemindersText = 'No upcoming reminders!';
+  static const String calendarAddReminderButtonText = '+ Add Reminder';
+  static const String deleteReminderTitle = 'Delete Reminder?';
+  static const String newReminderTitle = 'New Reminder';
+  static const String eventDetailsTitle = 'Event Details';
+  static const String editEventTitle = 'Edit Event';
+  static const String addReminderAction = 'Add Reminder';
+  static const String scheduleLabel = 'Schedule';
+  static const String statusLabel = 'Status';
+  static const String completedStatusLabel = 'Completed';
+  static const String ongoingStatusLabel = 'Ongoing';
+  static const String upcomingStatusLabel = 'Upcoming';
+  static const String alertOnLabel = 'On';
+  static const String alertOffLabel = 'Off';
+  static const String reminderTitleHint = 'Reminder title';
+  static const String reminderTitleRequiredError = 'Please enter a title';
+  static const String reminderEndBeforeStartError =
+      'End date & time must be after start';
+  static const String customAlertMinError = 'Enter a value of 1 or more';
+  static const String allDayLabel = 'All day';
+  static const String dateLabel = 'Date';
+  static const String selectDateTitle = 'Select Date';
+  static const String fromLabel = 'From';
+  static const String toLabel = 'To';
+  static const String repeatLabel = 'Repeat';
+  static const String reminderLabel = 'Reminder';
+  static const String reminderAlarmLabel = 'Phone alarm & alert';
+  static const String reminderAlertOffLabel = 'Alert off';
+  static const String customLabel = 'Custom';
+  static const String beforeEventStartsLabel = 'before event starts';
+  static const String applyCustomReminderAction = 'Apply Custom Reminder';
+  static const String whenEventStartsLabel = 'When event starts';
+  static const String amLabel = 'AM';
+  static const String pmLabel = 'PM';
+  static const String timeSeparator = ':';
+  static const String dateRangeSeparator = ' – ';
+  static const String relativeDateSeparator = ' · ';
+
+  static const String justNowLabel = 'Just now';
+  static const String yesterdayLabel = 'Yesterday';
+  static const String inOneDayLabel = 'In 1 day';
+  static const String oneDayAgoLabel = '1 day ago';
+
+  static const String repeatNeverLabel = 'Never';
+  static const String repeatDailyLabel = 'Daily';
+  static const String repeatWeekdaysLabel = 'Mon to Fri';
+  static const String repeatWeeklyLabel = 'Weekly';
+  static const String repeatMonthlyLabel = 'Monthly';
+  static const String repeatYearlyLabel = 'Yearly';
+
+  static const String minuteSingular = 'minute';
+  static const String minutePlural = 'minutes';
+  static const String hourSingular = 'hour';
+  static const String hourPlural = 'hours';
+  static const String daySingular = 'day';
+  static const String dayPlural = 'days';
+  static const String monthSingular = 'month';
+  static const String monthPlural = 'months';
+
+  static const String minutesHeading = 'Minutes';
+  static const String hoursHeading = 'Hours';
+  static const String daysHeading = 'Days';
+  static const String monthsHeading = 'Months';
+
+  static const List<String> sundayFirstWeekdays = <String>[
+    'S',
+    'M',
+    'T',
+    'W',
+    'T',
+    'F',
+    'S',
+  ];
+
+  static const List<String> sundayFirstWeekdayTooltips = <String>[
+    'Sunday',
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+  ];
+
+  static const List<String> monthNames = <String>[
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  static const String timeFormatPattern = 'h:mm a';
+  static const String weekdayFormatPattern = 'EEE';
+  static const String monthDayFormatPattern = 'MMM d';
+  static const String monthDayYearFormatPattern = 'MMM d, y';
+  static const String editorTimestampFormatPattern = 'MMM d, y h:mm a';
+  static const String scheduleDateTimePattern = 'MMM d, yyyy · h:mm a';
+  static const String fullDatePattern = 'EEE, MMM d, yyyy';
+  static const String fullDateTimePattern = 'EEE, MMM d, yyyy · h:mm a';
+  static const String shortWeekdayDatePattern = 'EEE, MMM d';
+  static const String monthYearPattern = 'MMM yyyy';
+  static const String shortMonthDayTimePattern = 'MMM d, h:mm a';
+  static const String isoDatePattern = 'yyyy-MM-dd';
+
+  static const String checkerCheckedKey = 'check';
+  static const String checkerEmptyKey = 'empty';
+  static const String reminderTitleFieldKey = 'reminder_title_field';
+  static const String allDayRowKey = 'all_day_row';
+  static const String allDayCheckboxKey = 'all_day_checkbox';
+  static const String allDayDateButtonKey = 'all_day_date_button';
+  static const String fromDateTimeButtonKey = 'from_datetime_button';
+  static const String toDateTimeButtonKey = 'to_datetime_button';
+  static const String repeatButtonKey = 'repeat_button';
+  static const String reminderAlertButtonKey = 'reminder_alert_button';
+  static const String reminderAlarmSwitchKey = 'reminder_alarm_switch';
+  static const String submitReminderButtonKey = 'submit_reminder_button';
+  static const String editReminderButtonKey = 'edit_reminder_button';
+  static const String deleteReminderButtonKey = 'delete_reminder_button';
+  static const String confirmDeleteReminderButtonKey =
+      'confirm_delete_reminder_button';
+  static const String cancelConfirmationButtonKey =
+      'cancel_confirmation_button';
+  static const String confirmDialogButtonKey = 'confirm_dialog_button';
+  static const String saveEditedReminderButtonKey =
+      'save_edited_reminder_button';
+  static const String dateTimePickerPreviewKey = 'datetime_picker_preview';
+  static const String dateTimePickerTimeWheelKey = 'datetime_picker_time_wheel';
+  static const String dateTimePickerDoneButtonKey =
+      'datetime_picker_done_button';
+  static const String customAlertOptionKey = 'custom_alert_option';
+  static const String customAlertValueFieldKey = 'custom_alert_value_field';
+  static const String applyCustomAlertButtonKey = 'apply_custom_alert_button';
+
+  static const String checklistIdKey = 'id';
+  static const String checklistTextKey = 'text';
+  static const String checklistCompletedKey = 'isCompleted';
+  static const String zeroPadChar = '0';
+
+  static const String reminderNotificationChannelId = 'keysi_calendar_alarms';
+  static const String reminderNotificationChannelName =
+      'Calendar Alarms & Reminders';
+  static const String reminderNotificationChannelDescription =
+      'Scheduled alarm alerts and notifications for calendar events.';
+  static const String reminderNotificationDismissActionId = 'dismiss_alarm';
+  static const String reminderNotificationDismissLabel = 'Dismiss';
+  static const String reminderNotificationAndroidIcon = '@mipmap/launcher_icon';
+
+  static const String settingsHeaderTitle = 'Settings';
+  static const String settingsAppearanceSectionLabel = 'APPEARANCE';
+  static const String settingsGeneralSectionLabel = 'GENERAL';
+  static const String settingsSecuritySectionLabel = 'SECURITY';
+  static const String settingsDataSectionLabel = 'DATA & BACKUP';
+  static const String settingsAboutSectionLabel = 'ABOUT';
+
+  static const String settingsThemeTitle = 'Theme';
+  static const String settingsThemeSubtitle =
+      'Choose how Keysi Notes looks on your device';
+  static const String themeSystemLabel = 'System';
+  static const String themeLightLabel = 'Light';
+  static const String themeDarkLabel = 'Dark';
+
+  static const String settingsTimeZoneTitle = 'Time Zone';
+  static const String selectTimeZoneTitle = 'Select Time Zone';
+  static const String searchTimeZoneHint = 'Search city, region, or UTC offset';
+  static const String useDeviceTimeZoneLabel = 'Use Device Time Zone';
+  static const String deviceTimeZonePrefix = 'Device';
+  static const String noTimeZonesFoundTitle = 'No matching time zones';
+  static const String timeZoneUpdatedMessage = 'Time zone updated!';
+  static const String timeZoneUpdateErrorMessage =
+      'Unable to update time zone. Please try again.';
+  static const String utcPrefix = 'UTC';
+  static const String timeZoneSlash = '/';
+  static const String timeZoneUnderscore = '_';
+  static const String spaceChar = ' ';
+  static const String plusSign = '+';
+  static const String minusSign = '-';
+
+  static const String settingsVaultPinTitle = 'Vault PIN';
+  static const String settingsVaultPinSubtitle =
+      'Change your 4-digit Secret Vault PIN';
+  static const String changePinSheetTitle = 'Edit Vault PIN';
+  static const String enterCurrentPinTitle = 'Enter Current PIN';
+  static const String enterCurrentPinSubtitle =
+      'Verify your current 4-digit PIN to continue';
+  static const String enterNewPinTitle = 'Enter New PIN';
+  static const String enterNewPinSubtitle =
+      'Choose a new 4-digit PIN for your Secret Vault';
+  static const String confirmNewPinTitle = 'Confirm New PIN';
+  static const String confirmNewPinSubtitle =
+      'Re-enter your new 4-digit PIN to confirm';
+  static const String pinSameAsCurrentError =
+      'New PIN must be different from your current PIN.';
+  static const String pinMismatchError = 'PINs do not match. Please try again.';
+  static const String startOverAction = 'Start over';
+  static const String pinUpdatedMessage = 'Vault PIN updated!';
+  static const String pinUpdateErrorMessage =
+      'Unable to update PIN. Please try again.';
+
+  static const String settingsCreateBackupTitle = 'Create Backup';
+  static const String settingsCreateBackupSubtitle =
+      'Export an encrypted backup protected by your Vault PIN';
+  static const String settingsRestoreBackupTitle = 'Restore Backup';
+  static const String settingsRestoreBackupSubtitle =
+      'Replace current data from an encrypted backup file';
+  static const String backupSaveDialogTitle = 'Save Keysi Notes Backup';
+  static const String backupPickDialogTitle = 'Select Keysi Notes Backup';
+  static const String verifyPinForBackupTitle = 'Verify Vault PIN';
+  static const String verifyPinForBackupSubtitle =
+      'Enter your current 4-digit Vault PIN to encrypt this backup';
+  static const String restoreConfirmTitle = 'Restore Backup?';
+  static const String restoreConfirmAction = 'Continue';
+  static const String enterBackupPinTitle = 'Enter Backup PIN';
+  static const String enterBackupPinSubtitle =
+      'Enter the 4-digit Vault PIN used when this backup was created';
+  static const String backupInvalidFileError =
+      'Invalid backup file. Please choose a valid Keysi Notes backup.';
+  static const String backupWrongPinError =
+      'Incorrect PIN for this backup. Please try again.';
+  static const String backupExportErrorMessage =
+      'Unable to create backup. Please try again.';
+  static const String backupRestoreErrorMessage =
+      'Unable to restore backup. Please try again.';
+  static const String backupEmptyFileError =
+      'The selected backup file is empty.';
+  static const String backupTimestampPattern = 'yyyyMMdd_HHmmss';
+  static const String reminderSingular = 'reminder';
+
+  static const String settingsLoadErrorMessage =
+      'Unable to load settings. Please try again.';
+  static const String settingsThemeSaveErrorMessage =
+      'Unable to save theme preference. Please try again.';
+
+  static const String settingsAboutTitle = 'About Keysi Notes';
+  static const String settingsAboutFallbackSubtitle = 'App info & details';
+  static const String aboutHeaderTitle = 'About';
+  static const String versionPrefix = 'Version';
+  static const String aboutPortfolioUrl = 'ninogreggregorio.com';
+  static const String aboutPortfolioHref = 'https://ninogreggregorio.com';
+  static const String aboutPortfolioLaunchErrorMessage =
+      'Unable to open link in browser.';
+  static const String aboutHeroImageSemantics =
+      'Mofusand cat wearing glasses coding on a laptop with a hamster friend';
+  static const String aboutFooterImageSemantics =
+      'Four Mofusand cats clasping their paws together';
+  static const String aboutMessageParagraph =
+      'Keysi Notes is developed and maintained by Greg, built only for his '
+      'baby love, Kath (Keysi). He built this app with love just for her so '
+      'she always has a cozy personal space that stores her notes, events, '
+      'and lists, crafted to keep all her favorite thoughts, plans, and '
+      'reminders close by.';
+  static const String aboutSignOffMessage = 'We love you <3';
+  static const String aboutSignOffMessageBy = '- Mofusand & Greg';
+
+  static const String settingsTimeZoneTileKey = 'settings_timezone_tile';
+  static const String settingsPinTileKey = 'settings_pin_tile';
+  static const String settingsCreateBackupTileKey =
+      'settings_create_backup_tile';
+  static const String settingsRestoreBackupTileKey =
+      'settings_restore_backup_tile';
+  static const String settingsAboutTileKey = 'settings_about_tile';
+  static const String aboutPortfolioButtonKey = 'about_portfolio_button';
+  static const String aboutVersionTextKey = 'about_version_text';
+  static const String settingsThemeSystemKey = 'settings_theme_system';
+  static const String settingsThemeLightKey = 'settings_theme_light';
+  static const String settingsThemeDarkKey = 'settings_theme_dark';
+  static const String timeZoneSearchFieldKey = 'timezone_search_field';
+  static const String timeZoneDeviceOptionKey = 'timezone_device_option';
+  static const String restoreConfirmButtonKey = 'restore_confirm_button';
+  static const String changePinStartOverKey = 'change_pin_start_over';
+
+  static String selectedCountLabel(int count) => '$count selected';
+  static String minutesAgoLabel(int minutes) => '$minutes min ago';
+  static String inDaysLabel(int days) => 'In $days days';
+  static String daysAgoLabel(int days) => '$days days ago';
+  static String noPrivateNotesMatchMessage(String query) =>
+      'No private notes match "$query"';
+  static String errorPrefix(String message) => 'Error: $message';
+  static String failedMoveNoteMessage(Object error) =>
+      'Failed to move note: $error';
+  static String attemptsRemainingOnlyMessage(int remaining) =>
+      '$remaining ${remaining == 1 ? 'attempt' : 'attempts'} remaining.';
+  static String attemptsRemainingMessage(int remaining) =>
+      '$invalidPinMessage ${attemptsRemainingOnlyMessage(remaining)}';
+  static String timeoutRemainingMessage(String message, int seconds) =>
+      '$message Try again in $seconds seconds.';
+  static String alertBeforeLabel(int value, String unitLabel) =>
+      '$value $unitLabel before';
+  static String deleteCountdownLabel(String baseLabel, int countdown) =>
+      '$baseLabel ($countdown)';
+  static String deleteConfirmationTitle(String pluralizedTarget) =>
+      'Delete $pluralizedTarget?';
+  static String deleteReminderMessage(String title) =>
+      'Delete "$title"? $permanentDeleteWarning';
+  static String pinProgressSemantics(int entered, int total) =>
+      '$entered of $total PIN digits entered';
+  static String reminderNotificationBody(
+    String scheduleLabel,
+    String alertLabel,
+  ) => '$scheduleLabel$relativeDateSeparator$alertLabel';
+  static String timeZoneWithOffset(String timeZone, String offset) =>
+      '$timeZone ($offset)';
+  static String deviceTimeZoneSummary(String timeZone, String offset) =>
+      '$deviceTimeZonePrefix$relativeDateSeparator$timeZone ($offset)';
+  static String backupCreatedMessage(String fileName) =>
+      'Backup saved: $fileName';
+  static String restoreConfirmMessage(String fileName) =>
+      'Restoring "$fileName" will permanently replace all current notes, '
+      'private vault items, folders, reminders, and settings.';
+  static String backupRestoredMessage({
+    required String notesLabel,
+    required String foldersLabel,
+    required String remindersLabel,
+  }) => 'Backup restored! $notesLabel, $foldersLabel, $remindersLabel.';
+  static String appVersionShortLabel(String version) =>
+      version.isEmpty ? '' : '$versionPrefix $version';
+  static String appVersionFullLabel(String version, String buildNumber) {
+    if (version.isEmpty) {
+      return '';
+    }
+    if (buildNumber.isEmpty) {
+      return appVersionShortLabel(version);
+    }
+    return '$versionPrefix $version ($buildNumber)';
+  }
+}

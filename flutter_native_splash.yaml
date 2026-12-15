@@ -1,0 +1,12 @@
+flutter_native_splash:
+  color: "#FFFFFF"
+  image: "assets/images/MOFU_SPLASH.png"
+
+  android_12:
+    color: "#FFFFFF"
+    # On Android 12+, 'image' is rendered as a circle icon in the center of the screen.
+    image: "assets/images/MOFU_SPLASH.png"
+    icon_background_color: "#FFFFFF"  # circle bg color behind the icon
+    # branding: ""  # only use if you have a wide wordmark image (e.g. 500x100px)
+
+  web: false
