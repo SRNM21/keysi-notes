@@ -226,6 +226,20 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     emit(current.copyWith(isRestoring: true));
 
     try {
+      final bool isPinValid = await _appSettingRepository.verifyPin(event.pin);
+      if (isClosed || emit.isDone) return;
+
+      if (!isPinValid) {
+        emit(
+          current.copyWith(
+            isRestoring: false,
+            feedback: () =>
+                _nextFeedback(AppStrings.invalidPinMessage, isError: true),
+          ),
+        );
+        return;
+      }
+
       final PickedBackupFile? picked = await _backupService
           .pickAndValidateBackup();
 

@@ -66,6 +66,7 @@ class SettingsPage extends StatelessWidget {
     final SettingsBloc bloc = context.read<SettingsBloc>();
     final String? verifiedPin = await VerifyVaultPinSheet.show(
       context,
+      headerTitle: AppStrings.settingsCreateBackupTitle,
       title: AppStrings.verifyPinForBackupTitle,
       subtitle: AppStrings.verifyPinForBackupSubtitle,
     );
@@ -75,6 +76,22 @@ class SettingsPage extends StatelessWidget {
     }
 
     bloc.add(CreateBackup(pin: verifiedPin));
+  }
+
+  Future<void> _handleRestoreBackup(BuildContext context) async {
+    final SettingsBloc bloc = context.read<SettingsBloc>();
+    final String? verifiedPin = await VerifyVaultPinSheet.show(
+      context,
+      headerTitle: AppStrings.settingsRestoreBackupTitle,
+      title: AppStrings.verifyPinForRestoreTitle,
+      subtitle: AppStrings.verifyPinForRestoreSubtitle,
+    );
+
+    if (verifiedPin == null || bloc.isClosed) {
+      return;
+    }
+
+    bloc.add(StartRestoreBackup(pin: verifiedPin));
   }
 
   Future<void> _handleRestorePrompt(
@@ -239,7 +256,7 @@ class SettingsPage extends StatelessWidget {
         onEditTimeZone: () => unawaited(_handleEditTimeZone(context, state)),
         onEditPin: () => unawaited(_handleEditPin(context)),
         onCreateBackup: () => unawaited(_handleCreateBackup(context)),
-        onRestoreBackup: () => bloc.add(const StartRestoreBackup()),
+        onRestoreBackup: () => unawaited(_handleRestoreBackup(context)),
         onOpenAbout: () => _handleOpenAbout(context),
       );
     }

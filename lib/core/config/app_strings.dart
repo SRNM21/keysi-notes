@@ -331,6 +331,9 @@ class AppStrings {
   static const String verifyPinForBackupTitle = 'Verify Vault PIN';
   static const String verifyPinForBackupSubtitle =
       'Enter your current 4-digit Vault PIN to encrypt this backup';
+  static const String verifyPinForRestoreTitle = 'Verify Vault PIN';
+  static const String verifyPinForRestoreSubtitle =
+      'Enter your current 4-digit Vault PIN to authorize restoring a backup';
   static const String restoreConfirmTitle = 'Restore Backup?';
   static const String restoreConfirmAction = 'Continue';
   static const String enterBackupPinTitle = 'Enter Backup PIN';

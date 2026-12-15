@@ -39,7 +39,12 @@ final class CreateBackup extends SettingsEvent {
 }
 
 final class StartRestoreBackup extends SettingsEvent {
-  const StartRestoreBackup();
+  final String pin;
+
+  const StartRestoreBackup({required this.pin});
+
+  @override
+  List<Object?> get props => <Object?>[pin];
 }
 
 final class CancelRestoreBackup extends SettingsEvent {

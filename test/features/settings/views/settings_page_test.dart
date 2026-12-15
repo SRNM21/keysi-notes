@@ -39,6 +39,7 @@ import 'package:keysi_notes/features/folders/domain/usecases/index.dart';
 import 'package:keysi_notes/features/notes/bloc/notes_bloc.dart';
 import 'package:keysi_notes/features/notes/domain/entities/note.dart';
 import 'package:keysi_notes/features/notes/domain/usecases/index.dart';
+import 'package:keysi_notes/features/settings/bloc/settings_bloc.dart';
 import 'package:keysi_notes/features/settings/services/app_time_zone_service.dart';
 import 'package:keysi_notes/features/settings/services/backup_crypto_service.dart';
 import 'package:keysi_notes/features/settings/services/local_backup_service.dart';
@@ -51,6 +52,7 @@ class _TestBackupFileGateway implements BackupFileGateway {
   String? lastSavedFileName;
   Uint8List? lastSavedBytes;
   PickedBackupFile? nextPickedFile;
+  int pickCallCount = 0;
 
   @override
   Future<String?> saveBackupFile({
@@ -68,6 +70,7 @@ class _TestBackupFileGateway implements BackupFileGateway {
   Future<PickedBackupFile?> pickBackupFile({
     required String dialogTitle,
   }) async {
+    pickCallCount++;
     return nextPickedFile;
   }
 }
@@ -516,6 +519,17 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        expect(find.text(AppStrings.verifyPinForRestoreTitle), findsOneWidget);
+        expect(
+          find.text(AppStrings.verifyPinForRestoreSubtitle),
+          findsOneWidget,
+        );
+        expect(fileGateway.pickCallCount, equals(0));
+
+        await enterPin(tester, '0000');
+        await tester.pumpAndSettle();
+
+        expect(fileGateway.pickCallCount, equals(1));
         expect(find.text(AppStrings.restoreConfirmTitle), findsOneWidget);
         await tester.tap(
           find.byKey(
@@ -551,6 +565,137 @@ void main() {
           equals(Brightness.dark),
         );
         expect(find.textContaining('Europe/London'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'blocks unauthorized backup restore when current PIN fails or is cancelled and requires current PIN before backup PIN',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(500, 950);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        await noteRepository.addNote(
+          'Old Backup Note',
+          'Created under 0000',
+          NoteType.text,
+        );
+        await tester.runAsync(
+          () => backupService.createAndSaveBackup(pin: '0000'),
+        );
+        fileGateway.nextPickedFile = PickedBackupFile(
+          fileName: fileGateway.lastSavedFileName!,
+          bytes: fileGateway.lastSavedBytes!,
+        );
+
+        final List<Note> oldNotes = await noteRepository.getPublicNotes();
+        await noteRepository.deleteNotes(
+          oldNotes.map((Note n) => n.id).toList(),
+        );
+        await noteRepository.addNote(
+          'Current Protected Note',
+          'Must not be overwritten without PIN',
+          NoteType.text,
+        );
+        await tester.runAsync(() => appSettingRepository.setPin('2468'));
+
+        await tester.pumpWidget(buildHarness());
+        await tester.pumpAndSettle();
+
+        await tester.tap(
+          find.byKey(
+            const ValueKey<String>(AppStrings.settingsRestoreBackupTileKey),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text(AppStrings.verifyPinForRestoreSubtitle),
+          findsOneWidget,
+        );
+
+        await enterPin(tester, '0000');
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining(AppStrings.invalidPinMessage),
+          findsOneWidget,
+        );
+        expect(fileGateway.pickCallCount, equals(0));
+        expect(find.text(AppStrings.restoreConfirmTitle), findsNothing);
+
+        await tester.tap(find.byTooltip(AppStrings.closeTooltip));
+        await tester.pumpAndSettle();
+        expect(fileGateway.pickCallCount, equals(0));
+
+        final List<Note> stillProtected = await noteRepository.getPublicNotes();
+        expect(
+          stillProtected.map((Note n) => n.title),
+          equals(<String>['Current Protected Note']),
+        );
+
+        await tester.tap(
+          find.byKey(
+            const ValueKey<String>(AppStrings.settingsRestoreBackupTileKey),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await enterPin(tester, '2468');
+        await tester.pumpAndSettle();
+
+        expect(fileGateway.pickCallCount, equals(1));
+        expect(find.text(AppStrings.restoreConfirmTitle), findsOneWidget);
+
+        await tester.tap(
+          find.byKey(
+            const ValueKey<String>(AppStrings.restoreConfirmButtonKey),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text(AppStrings.enterBackupPinTitle), findsOneWidget);
+        await enterPin(tester, '0000');
+        await tester.pumpAndSettle();
+
+        final List<Note> restoredNotes = await noteRepository.getPublicNotes();
+        expect(
+          restoredNotes.map((Note n) => n.title),
+          equals(<String>['Old Backup Note']),
+        );
+      },
+    );
+
+    test(
+      'SettingsBloc rejects StartRestoreBackup with invalid PIN without opening file picker',
+      () async {
+        final SettingsBloc bloc = SettingsBloc(
+          appSettingRepository: appSettingRepository,
+          timeZoneService: timeZoneService,
+          backupService: backupService,
+          calendarReminderRepository: calendarReminderRepository,
+          reminderNotificationService: notificationService,
+          appInfoService: appInfoService,
+        );
+        addTearDown(bloc.close);
+
+        bloc.add(const LoadSettings());
+        await bloc.stream.firstWhere((SettingsState s) => s is SettingsLoaded);
+
+        bloc.add(const StartRestoreBackup(pin: '9999'));
+        final SettingsLoaded loaded =
+            await bloc.stream.firstWhere(
+                  (SettingsState s) => s is SettingsLoaded && !s.isRestoring,
+                )
+                as SettingsLoaded;
+
+        expect(fileGateway.pickCallCount, equals(0));
+        expect(loaded.isRestoring, isFalse);
+        expect(loaded.pendingRestoreFile, isNull);
+        expect(loaded.feedback?.isError, isTrue);
+        expect(loaded.feedback?.message, equals(AppStrings.invalidPinMessage));
       },
     );
 

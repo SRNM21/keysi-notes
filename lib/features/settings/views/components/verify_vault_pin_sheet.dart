@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:keysi_notes/core/config/app_strings.dart';
 import 'package:keysi_notes/core/contracts/app_setting_repository.dart';
 import 'package:keysi_notes/features/settings/bloc/verify_vault_pin_cubit.dart';
 import 'package:keysi_notes/features/settings/views/components/pin_sheet_body.dart';
@@ -13,23 +12,30 @@ import 'package:keysi_notes/features/shared/views/layouts/bloc_layout.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class VerifyVaultPinSheet extends StatefulWidget {
+  final String headerTitle;
   final String title;
   final String subtitle;
 
   const VerifyVaultPinSheet({
     super.key,
+    required this.headerTitle,
     required this.title,
     required this.subtitle,
   });
 
   static Future<String?> show(
     BuildContext context, {
+    required String headerTitle,
     required String title,
     required String subtitle,
   }) {
     return KeysiSheet.show<String>(
       context: context,
-      builder: (_) => VerifyVaultPinSheet(title: title, subtitle: subtitle),
+      builder: (_) => VerifyVaultPinSheet(
+        headerTitle: headerTitle,
+        title: title,
+        subtitle: subtitle,
+      ),
     );
   }
 
@@ -63,7 +69,7 @@ class _VerifyVaultPinSheetState extends State<VerifyVaultPinSheet> {
 
         return PinSheetBody(
           headerIcon: LucideIcons.shieldCheck600,
-          headerTitle: AppStrings.settingsCreateBackupTitle,
+          headerTitle: widget.headerTitle,
           title: widget.title,
           subtitle: widget.subtitle,
           enteredDigits: state.enteredPin.length,
