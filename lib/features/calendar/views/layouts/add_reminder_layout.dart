@@ -119,12 +119,7 @@ class AddReminderLayout extends StatelessWidget {
                   maxWidth: AppDimensions.addReminderMaxWidth,
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppStyle.s5,
-                    AppStyle.s2,
-                    AppStyle.s5,
-                    AppStyle.s5,
-                  ),
+                  padding: const EdgeInsets.all(AppStyle.s5),
                   child: DialogActionRow(
                     cancelLabel: AppStrings.cancelAction,
                     confirmLabel: AppStrings.addReminderAction,
