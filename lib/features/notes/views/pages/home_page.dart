@@ -161,6 +161,7 @@ class _HomeLoadedBody extends StatelessWidget {
         context.notesBloc.add(SearchNotes(query));
       },
       belowSearchBar: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           _HomeFolderFilterStrip(selectedFolderId: notesState.selectedFolderId),
           const SizedBox(height: AppStyle.s3),

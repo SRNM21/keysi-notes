@@ -194,7 +194,7 @@ void main() {
     );
 
     test(
-      'lightTheme and darkTheme apply DynaPuff font and flat glow-free elevation',
+      'lightTheme and darkTheme apply Poppins font and flat glow-free elevation',
       () {
         for (final ThemeData theme in <ThemeData>[
           AppTheme.lightTheme,
@@ -202,7 +202,7 @@ void main() {
         ]) {
           expect(
             theme.textTheme.titleLarge?.fontFamily,
-            AppAssets.dynaPuffFontFamily,
+            AppAssets.poppinsFontFamily,
           );
           expect(theme.textTheme.headlineSmall?.fontWeight, FontWeight.w600);
           expect(theme.textTheme.titleLarge?.fontWeight, FontWeight.w600);
@@ -212,7 +212,7 @@ void main() {
           expect(theme.textTheme.labelMedium?.fontWeight, FontWeight.w500);
           expect(
             theme.textTheme.bodyMedium?.fontFamily,
-            AppAssets.dynaPuffFontFamily,
+            AppAssets.poppinsFontFamily,
           );
           expect(theme.textTheme.bodyLarge?.fontWeight, FontWeight.w400);
           expect(theme.textTheme.bodyMedium?.fontWeight, FontWeight.w400);
@@ -220,7 +220,7 @@ void main() {
           expect(theme.textTheme.labelSmall?.fontWeight, FontWeight.w400);
           expect(
             theme.textTheme.labelMedium?.fontFamily,
-            AppAssets.dynaPuffFontFamily,
+            AppAssets.poppinsFontFamily,
           );
           expect(theme.colorScheme.shadow, Colors.transparent);
           expect(theme.splashFactory, InkRipple.splashFactory);

@@ -122,6 +122,7 @@ class _CollapsibleSearchListLayoutState
     return NotificationListener<ScrollNotification>(
       onNotification: _onScrollNotification,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: widget.spacing,
         children: <Widget>[
           ValueListenableBuilder<bool>(

@@ -72,10 +72,14 @@ class _FolderListViewState extends State<FolderListView> {
       return;
     }
 
+    final Duration duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : AppDimensions.scrollAnimationDuration;
+
     Scrollable.ensureVisible(
       folderContext,
       alignment: AppDimensions.scrollAlignmentCenter,
-      duration: AppDimensions.scrollAnimationDuration,
+      duration: duration,
       curve: AppDimensions.scrollAnimationCurve,
     );
   }
@@ -90,14 +94,17 @@ class _FolderListViewState extends State<FolderListView> {
   Widget build(BuildContext context) {
     final List<Folder> folders = widget.state.folders;
 
-    return SizedBox(
-      height: widget.height,
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        minWidth: double.infinity,
+        minHeight: widget.height,
+      ),
       child: SingleChildScrollView(
         controller: _scrollController,
         scrollDirection: Axis.horizontal,
-        clipBehavior: Clip.none,
         padding: const EdgeInsets.symmetric(horizontal: AppStyle.s5),
         child: Row(
+          spacing: AppStyle.s3,
           children: <Widget>[
             FolderFilterChip(
               key: _getFolderKey(null),
