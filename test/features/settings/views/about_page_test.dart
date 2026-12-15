@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:keysi_notes/core/app/package_app_info_service.dart';
@@ -138,7 +139,7 @@ void main() {
     );
 
     testWidgets(
-      'keeps white background and dark readable text when app is in dark mode',
+      'adapts background, text colors, and system overlay style when app is in dark mode',
       (WidgetTester tester) async {
         tester.view.physicalSize = const Size(375, 812);
         tester.view.devicePixelRatio = 1;
@@ -160,16 +161,56 @@ void main() {
         final Scaffold scaffold = tester.widget<Scaffold>(
           find.byType(Scaffold),
         );
-        expect(scaffold.backgroundColor, equals(AppColors.white));
+        expect(scaffold.backgroundColor, equals(AppColors.darkPlumSurface));
+
+        final AnnotatedRegion<SystemUiOverlayStyle> overlayRegion = tester
+            .widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+              find.byType(AnnotatedRegion<SystemUiOverlayStyle>).last,
+            );
+        expect(
+          overlayRegion.value.statusBarIconBrightness,
+          equals(Brightness.light),
+        );
+        expect(
+          overlayRegion.value.systemNavigationBarIconBrightness,
+          equals(Brightness.light),
+        );
+        expect(
+          overlayRegion.value.systemNavigationBarColor,
+          equals(AppColors.darkPlumSurface),
+        );
+
+        final Text titleText = tester.widget<Text>(
+          find.text(AppStrings.appTitle),
+        );
+        expect(titleText.style?.color, equals(AppColors.kawaiiPink));
 
         final Text messageText = tester.widget<Text>(
           find.text(AppStrings.aboutMessageParagraph),
         );
-        expect(messageText.style?.color, equals(AppColors.berryInk));
+        expect(messageText.style?.color, equals(AppColors.darkRoseInk));
 
         await tester.scrollUntilVisible(find.text(expectedFullVersion), 200);
-        expect(find.text(AppStrings.aboutPortfolioUrl), findsOneWidget);
-        expect(find.text(expectedFullVersion), findsOneWidget);
+
+        final Text signOffText = tester.widget<Text>(
+          find.text(AppStrings.aboutSignOffMessage),
+        );
+        expect(signOffText.style?.color, equals(AppColors.kawaiiPink));
+
+        final Text signOffByText = tester.widget<Text>(
+          find.text(AppStrings.aboutSignOffMessageBy),
+        );
+        expect(signOffByText.style?.color, equals(AppColors.darkMutedRose));
+
+        final Text portfolioText = tester.widget<Text>(
+          find.text(AppStrings.aboutPortfolioUrl),
+        );
+        expect(portfolioText.style?.color, equals(AppColors.kawaiiPink));
+
+        final Text versionText = tester.widget<Text>(
+          find.text(expectedFullVersion),
+        );
+        expect(versionText.style?.color, equals(AppColors.darkMutedRose));
         expect(tester.takeException(), isNull);
       },
     );
