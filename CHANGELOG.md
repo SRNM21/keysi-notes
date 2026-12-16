@@ -2,6 +2,12 @@
 
 All notable changes to **Keysi Notes** will be documented in this file.
 
+## [1.2.0] - 2026-12-16
+
+### Added
+- **In-App GitHub Releases Updater:** Keysi Notes now checks GitHub Releases on startup (and on demand via **Settings > Check for Updates**), displays a **New** badge on the Settings sidebar item, and shows a **"New version is out"** card in Settings with an **Update** button, **What's new** release notes sheet, and live in-app download progress.
+- **Android In-App APK Installer Bridge:** Downloads the matching ABI `.apk` into app cache, verifies its ZIP/APK header and SHA-256 digest when provided, launches Android's Package Installer via `FileProvider` (automatically resuming after granting *"Allow from this source"* permission), and posts a tap-to-open notification once the update completes.
+
 ## [1.1.0] - 2026-12-16
 
 ### Added

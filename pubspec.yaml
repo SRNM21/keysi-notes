@@ -2,7 +2,7 @@ name: keysi_notes
 description: "A personal encrypted notes, checklists, private vault, and calendar reminders app."
 publish_to: 'none'
 
-version: 1.1.0
+version: 1.2.0
 
 environment:
   sdk: ^3.11.5
