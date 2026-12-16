@@ -8,6 +8,7 @@ import 'package:keysi_notes/core/app/app_dependencies.dart';
 import 'package:keysi_notes/core/config/config.dart';
 import 'package:keysi_notes/core/contracts/app_info_service.dart';
 import 'package:keysi_notes/core/contracts/app_setting_repository.dart';
+import 'package:keysi_notes/core/contracts/app_update_service.dart';
 import 'package:keysi_notes/core/contracts/backup_service.dart';
 import 'package:keysi_notes/core/contracts/calendar_reminder_repository.dart';
 import 'package:keysi_notes/core/contracts/folder_repository.dart';
@@ -19,6 +20,7 @@ import 'package:keysi_notes/core/router/app_router.dart';
 import 'package:keysi_notes/core/theme/app_theme.dart';
 import 'package:keysi_notes/core/theme/app_theme_mode.dart';
 import 'package:keysi_notes/core/theme/theme_cubit.dart';
+import 'package:keysi_notes/core/update/app_update_cubit.dart';
 import 'package:keysi_notes/core/utils/messenger.dart';
 import 'package:keysi_notes/features/folders/bloc/folders_bloc.dart';
 import 'package:keysi_notes/features/folders/domain/usecases/index.dart';
@@ -64,16 +66,27 @@ class KeysiNotesApp extends StatefulWidget {
 class _KeysiNotesAppState extends State<KeysiNotesApp> {
   late final GoRouter _router;
   late final bool _ownsRouter;
+  late final AppUpdateCubit _appUpdateCubit;
+  late final AppLifecycleListener _lifecycleListener;
 
   @override
   void initState() {
     super.initState();
     _ownsRouter = widget.router == null;
     _router = widget.router ?? appRouter();
+    _appUpdateCubit = AppUpdateCubit(
+      updateService: widget.dependencies.appUpdateService,
+    );
+    _lifecycleListener = AppLifecycleListener(
+      onResume: () => unawaited(_appUpdateCubit.handleAppResumed()),
+    );
+    unawaited(_appUpdateCubit.checkForUpdate());
   }
 
   @override
   void dispose() {
+    _lifecycleListener.dispose();
+    unawaited(_appUpdateCubit.close());
     if (_ownsRouter) {
       _router.dispose();
     }
@@ -108,9 +121,13 @@ class _KeysiNotesAppState extends State<KeysiNotesApp> {
         RepositoryProvider<AppInfoService>.value(
           value: widget.dependencies.appInfoService,
         ),
+        RepositoryProvider<AppUpdateService>.value(
+          value: widget.dependencies.appUpdateService,
+        ),
       ],
       child: MultiBlocProvider(
         providers: <BlocProvider<dynamic>>[
+          BlocProvider<AppUpdateCubit>.value(value: _appUpdateCubit),
           BlocProvider<ThemeCubit>(
             create: (BuildContext context) {
               final ThemeCubit cubit = ThemeCubit(

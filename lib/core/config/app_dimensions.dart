@@ -20,6 +20,8 @@ class AppDimensions {
   static const Duration defaultSnackBarDuration = Duration(seconds: 4);
   static const Duration oneSecondDuration = Duration(seconds: 1);
   static const Duration defaultEventDuration = Duration(hours: 1);
+  static const Duration appUpdateCheckTimeout = Duration(seconds: 15);
+  static const Duration appUpdateDownloadConnectTimeout = Duration(seconds: 20);
 
   static const Curve defaultAnimationCurve = Curves.easeInOutCubic;
   static const Curve scrollAnimationCurve = Curves.easeOut;
@@ -230,4 +232,17 @@ class AppDimensions {
   static const double scrollAlignmentCenter = 0.5;
   static const int loggerStackFrameIndex = 2;
   static const int checklistCacheMaxEntries = 256;
+
+  static const double appUpdateProgressBarHeight = 8;
+  static const int appUpdateDownloadProgressMinDeltaBytes = 65536;
+  static const double appUpdateDownloadProgressMinDeltaFraction = 0.01;
+  static const int bytesPerKilobyte = 1024;
+  static const int bytesPerMegabyte = 1048576;
+  static const int percentageMultiplier = 100;
+  static const int httpStatusOk = 200;
+  static const int httpStatusRedirectMin = 300;
+  static const int httpStatusRedirectMax = 399;
+  static const int httpStatusForbidden = 403;
+  static const int httpStatusNotFound = 404;
+  static const int httpStatusTooManyRequests = 429;
 }

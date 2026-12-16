@@ -5,7 +5,9 @@ import 'package:keysi_notes/core/config/app_routes.dart';
 import 'package:keysi_notes/core/config/app_strings.dart';
 import 'package:keysi_notes/core/style/app_style.dart';
 import 'package:keysi_notes/core/theme/app_theme_mode.dart';
+import 'package:keysi_notes/core/update/app_update_cubit.dart';
 import 'package:keysi_notes/features/settings/bloc/settings_bloc.dart';
+import 'package:keysi_notes/features/settings/views/components/app_update_card.dart';
 import 'package:keysi_notes/features/settings/views/components/settings_action_tile.dart';
 import 'package:keysi_notes/features/settings/views/components/settings_header.dart';
 import 'package:keysi_notes/features/settings/views/components/settings_section_card.dart';
@@ -17,22 +19,34 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class SettingsLayout extends StatelessWidget {
   final SettingsLoaded state;
+  final AppUpdateState updateState;
   final ValueChanged<AppThemeMode> onThemeModeSelected;
   final VoidCallback onEditTimeZone;
   final VoidCallback onEditPin;
   final VoidCallback onCreateBackup;
   final VoidCallback onRestoreBackup;
   final VoidCallback onOpenAbout;
+  final VoidCallback onCheckForUpdates;
+  final VoidCallback onStartUpdate;
+  final VoidCallback onCancelUpdateDownload;
+  final VoidCallback onInstallUpdate;
+  final VoidCallback onViewReleaseNotes;
 
   const SettingsLayout({
     super.key,
     required this.state,
+    required this.updateState,
     required this.onThemeModeSelected,
     required this.onEditTimeZone,
     required this.onEditPin,
     required this.onCreateBackup,
     required this.onRestoreBackup,
     required this.onOpenAbout,
+    required this.onCheckForUpdates,
+    required this.onStartUpdate,
+    required this.onCancelUpdateDownload,
+    required this.onInstallUpdate,
+    required this.onViewReleaseNotes,
   });
 
   @override
@@ -68,6 +82,19 @@ class SettingsLayout extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
+                        if (updateState.showUpdateCard) ...<Widget>[
+                          const SettingsSectionHeader(
+                            title: AppStrings.settingsUpdateSectionLabel,
+                          ),
+                          AppUpdateCard(
+                            state: updateState,
+                            onStartUpdate: onStartUpdate,
+                            onCancelDownload: onCancelUpdateDownload,
+                            onInstallUpdate: onInstallUpdate,
+                            onViewReleaseNotes: onViewReleaseNotes,
+                          ),
+                          const SizedBox(height: AppStyle.s6),
+                        ],
                         const SettingsSectionHeader(
                           title: AppStrings.settingsAppearanceSectionLabel,
                         ),
@@ -143,14 +170,31 @@ class SettingsLayout extends StatelessWidget {
                           title: AppStrings.settingsAboutSectionLabel,
                         ),
                         SettingsSectionCard(
-                          child: SettingsActionTile(
-                            tileKey: const ValueKey<String>(
-                              AppStrings.settingsAboutTileKey,
-                            ),
-                            icon: LucideIcons.heart600,
-                            title: AppStrings.settingsAboutTitle,
-                            subtitle: state.aboutSubtitle,
-                            onTap: onOpenAbout,
+                          child: Column(
+                            children: <Widget>[
+                              SettingsActionTile(
+                                tileKey: const ValueKey<String>(
+                                  AppStrings.settingsAboutTileKey,
+                                ),
+                                icon: LucideIcons.heart600,
+                                title: AppStrings.settingsAboutTitle,
+                                subtitle: state.aboutSubtitle,
+                                onTap: onOpenAbout,
+                              ),
+                              const KeysiDivider(),
+                              SettingsActionTile(
+                                tileKey: const ValueKey<String>(
+                                  AppStrings.settingsCheckUpdatesTileKey,
+                                ),
+                                icon: LucideIcons.refreshCw600,
+                                title: AppStrings.settingsCheckForUpdatesTitle,
+                                subtitle: updateState.checkTileSubtitle,
+                                isLoading: updateState.isChecking,
+                                onTap: updateState.isBusy
+                                    ? null
+                                    : onCheckForUpdates,
+                              ),
+                            ],
                           ),
                         ),
                       ],

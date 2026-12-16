@@ -1,6 +1,7 @@
 import 'package:keysi_notes/core/app/package_app_info_service.dart';
 import 'package:keysi_notes/core/contracts/app_info_service.dart';
 import 'package:keysi_notes/core/contracts/app_setting_repository.dart';
+import 'package:keysi_notes/core/contracts/app_update_service.dart';
 import 'package:keysi_notes/core/contracts/backup_file_gateway.dart';
 import 'package:keysi_notes/core/contracts/backup_service.dart';
 import 'package:keysi_notes/core/contracts/calendar_reminder_repository.dart';
@@ -19,6 +20,7 @@ import 'package:keysi_notes/core/database/repositories/folder_repository_impl.da
 import 'package:keysi_notes/core/database/repositories/note_repository_impl.dart';
 import 'package:keysi_notes/core/database/seeder/database_seeder.dart';
 import 'package:keysi_notes/core/security/pin_hasher.dart';
+import 'package:keysi_notes/core/update/github_app_update_service.dart';
 import 'package:keysi_notes/features/calendar/domain/entities/calendar_reminder.dart';
 import 'package:keysi_notes/features/calendar/services/local_reminder_notification_service.dart';
 import 'package:keysi_notes/features/settings/services/app_time_zone_service.dart';
@@ -37,6 +39,7 @@ class AppDependencies {
   late final BackupFileGateway backupFileGateway;
   late final BackupService backupService;
   late final AppInfoService appInfoService;
+  late final AppUpdateService appUpdateService;
   late final DatabaseSeeder databaseSeeder;
   Future<void>? _notificationsInitFuture;
 
@@ -47,6 +50,7 @@ class AppDependencies {
     BackupFileGateway? backupFileGateway,
     BackupService? backupService,
     AppInfoService? appInfoService,
+    AppUpdateService? appUpdateService,
   }) : database = database ?? AppDatabase() {
     final NoteDao noteDao = NoteDao(this.database);
     final FolderDao folderDao = FolderDao(this.database);
@@ -83,6 +87,9 @@ class AppDependencies {
         );
 
     this.appInfoService = appInfoService ?? PackageAppInfoService();
+    this.appUpdateService =
+        appUpdateService ??
+        GitHubAppUpdateService(appInfoService: this.appInfoService);
 
     databaseSeeder = DatabaseSeeder(appSettingRepository: appSettingRepository);
   }

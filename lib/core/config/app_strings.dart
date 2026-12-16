@@ -1,3 +1,5 @@
+import 'package:keysi_notes/core/config/app_dimensions.dart';
+
 class AppStrings {
   const AppStrings._();
 
@@ -359,6 +361,58 @@ class AppStrings {
 
   static const String settingsAboutTitle = 'About Keysi Notes';
   static const String settingsAboutFallbackSubtitle = 'App info & details';
+  static const String settingsUpdateSectionLabel = 'APP UPDATE';
+  static const String settingsCheckForUpdatesTitle = 'Check for Updates';
+  static const String settingsCheckForUpdatesSubtitle =
+      'Check GitHub Releases for a newer version';
+  static const String settingsCheckingForUpdatesSubtitle =
+      'Checking for updates...';
+  static const String settingsUpToDateSubtitle =
+      'You are on the latest version';
+  static const String appUpdateAvailableTitle = 'New version is out';
+  static const String appUpdateDownloadingTitle = 'Downloading update...';
+  static const String appUpdateInstallingTitle = 'Opening installer...';
+  static const String appUpdateReadyToInstallTitle = 'Update ready to install';
+  static const String appUpdatePermissionRequiredTitle =
+      'Install permission required';
+  static const String appUpdateErrorTitle = 'Update failed';
+  static const String appUpdateAvailableAction = 'Update';
+  static const String appUpdateRetryAction = 'Try Again';
+  static const String appUpdateInstallAction = 'Install Update';
+  static const String appUpdateViewReleaseNotesAction = 'What\'s new';
+  static const String appUpdateReleaseNotesTitle = 'What\'s New';
+  static const String appUpdatePermissionHelperMessage =
+      'Allow Keysi Notes to install updates in Android settings, '
+      'then return here to continue.';
+  static const String appUpdateReadyHelperMessage =
+      'Download complete. Tap below to install the new version.';
+  static const String appUpdateInstallingHelperMessage =
+      'Follow the Android prompt to finish updating Keysi Notes.';
+  static const String appUpdateDownloadingIndeterminateLabel =
+      'Downloading installer...';
+  static const String appUpdateUpToDateFeedback =
+      'Keysi Notes is already up to date.';
+  static const String appUpdatePermissionFeedback =
+      'Allow installing from this source, then return to Keysi Notes.';
+  static const String appUpdateCheckFailedError =
+      'Unable to check for updates. Check your connection and try again.';
+  static const String appUpdateRateLimitedError =
+      'GitHub update check limit reached. Please try again later.';
+  static const String appUpdateNoApkAssetError =
+      'A new release was found, but its Android installer is not ready yet.';
+  static const String appUpdateDownloadFailedError =
+      'Unable to download the update. Please try again.';
+  static const String appUpdateInvalidDownloadError =
+      'The downloaded installer could not be verified. Please try again.';
+  static const String appUpdateInstallFailedError =
+      'Unable to open the Android installer. Please try again.';
+  static const String appUpdateUnsupportedPlatformError =
+      'In-app APK updates are only supported on Android devices.';
+  static const String appUpdateSidebarBadgeLabel = 'New';
+  static const String kilobyteUnit = 'KB';
+  static const String megabyteUnit = 'MB';
+  static const String percentSymbol = '%';
+  static const String versionTagPrefix = 'v';
   static const String aboutHeaderTitle = 'About';
   static const String versionPrefix = 'Version';
   static const String aboutPortfolioUrl = 'ninogreggregorio.com';
@@ -385,6 +439,19 @@ class AppStrings {
   static const String settingsRestoreBackupTileKey =
       'settings_restore_backup_tile';
   static const String settingsAboutTileKey = 'settings_about_tile';
+  static const String settingsCheckUpdatesTileKey =
+      'settings_check_updates_tile';
+  static const String settingsUpdateBannerKey = 'settings_update_banner';
+  static const String settingsUpdateActionButtonKey =
+      'settings_update_action_button';
+  static const String settingsUpdateCancelButtonKey =
+      'settings_update_cancel_button';
+  static const String settingsUpdateProgressBarKey =
+      'settings_update_progress_bar';
+  static const String settingsUpdateReleaseNotesButtonKey =
+      'settings_update_release_notes_button';
+  static const String sidebarSettingsUpdateBadgeKey =
+      'sidebar_settings_update_badge';
   static const String aboutPortfolioButtonKey = 'about_portfolio_button';
   static const String aboutVersionTextKey = 'about_version_text';
   static const String settingsThemeSystemKey = 'settings_theme_system';
@@ -448,5 +515,45 @@ class AppStrings {
       return appVersionShortLabel(version);
     }
     return '$versionPrefix $version ($buildNumber)';
+  }
+
+  static String appUpdateVersionTag(String version) =>
+      version.isEmpty ? '' : '$versionTagPrefix$version';
+
+  static String appUpdateAvailableFeedback(String version) =>
+      'New version $version is available!';
+
+  static String appUpdateAvailableSubtitle({
+    required String latestVersion,
+    required String currentVersion,
+  }) {
+    if (currentVersion.isEmpty) {
+      return 'Version $latestVersion is ready to download.';
+    }
+    return 'Version $latestVersion is ready to download '
+        '(current: $currentVersion).';
+  }
+
+  static String appUpdateUpToDateWithVersion(String version) => version.isEmpty
+      ? settingsUpToDateSubtitle
+      : 'Up to date ($versionTagPrefix$version)';
+
+  static String appUpdateDownloadProgressLabel({
+    required int percent,
+    required String receivedLabel,
+    required String totalLabel,
+  }) =>
+      '$percent$percentSymbol$relativeDateSeparator$receivedLabel / $totalLabel';
+
+  static String appUpdateDownloadReceivedOnlyLabel(String receivedLabel) =>
+      'Downloaded $receivedLabel';
+
+  static String appUpdateSizeLabel(int bytes) {
+    if (bytes >= AppDimensions.bytesPerMegabyte) {
+      final double megabytes = bytes / AppDimensions.bytesPerMegabyte;
+      return '${megabytes.toStringAsFixed(1)} $megabyteUnit';
+    }
+    final double kilobytes = bytes / AppDimensions.bytesPerKilobyte;
+    return '${kilobytes.toStringAsFixed(0)} $kilobyteUnit';
   }
 }

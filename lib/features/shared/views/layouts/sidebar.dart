@@ -6,6 +6,7 @@ import 'package:keysi_notes/core/config/app_strings.dart';
 import 'package:keysi_notes/core/extensions/theme.dart';
 import 'package:keysi_notes/core/style/app_style.dart';
 import 'package:keysi_notes/features/folders/domain/entities/folder.dart';
+import 'package:keysi_notes/features/shared/views/components/keysi_badges.dart';
 import 'package:keysi_notes/features/shared/views/components/keysi_cards.dart';
 import 'package:keysi_notes/features/shared/views/components/sidebar_folders_header.dart';
 import 'package:keysi_notes/features/shared/views/components/sidebar_header.dart';
@@ -16,11 +17,13 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 class Sidebar extends StatelessWidget {
   final List<Folder> folders;
   final ValueChanged<String?> onFolderSelected;
+  final bool hasAvailableUpdate;
 
   const Sidebar({
     super.key,
     required this.folders,
     required this.onFolderSelected,
+    this.hasAvailableUpdate = false,
   });
 
   void _closeDrawer(BuildContext context) {
@@ -127,6 +130,15 @@ class Sidebar extends StatelessWidget {
                 child: SidebarNavItem(
                   leadingIcon: LucideIcons.settings600,
                   title: AppStrings.sidebarSettingsTitle,
+                  trailing: hasAvailableUpdate
+                      ? const KeysiBadge(
+                          key: ValueKey<String>(
+                            AppStrings.sidebarSettingsUpdateBadgeKey,
+                          ),
+                          label: AppStrings.appUpdateSidebarBadgeLabel,
+                          variant: KeysiBadgeVariant.secondary,
+                        )
+                      : null,
                   isActive: currentPath == AppRoutes.settings,
                   onTap: () => _navigateTo(context, AppRoutes.settings),
                 ),

@@ -106,4 +106,62 @@ class SecurityConfig {
   static const String backupFieldIsCompletedKey = 'isCompleted';
   static const String backupFieldCreatedAtKey = 'createdAt';
   static const String backupFieldUpdatedAtKey = 'updatedAt';
+
+  static const String appUpdateChannelName = 'com.greg.keysi_notes/app_updater';
+  static const String appUpdateMethodGetSupportedAbis = 'getSupportedAbis';
+  static const String appUpdateMethodCanRequestPackageInstalls =
+      'canRequestPackageInstalls';
+  static const String appUpdateMethodInstallApk = 'installApk';
+  static const String appUpdateArgFilePath = 'filePath';
+  static const String appUpdateArgTargetVersion = 'targetVersion';
+  static const String appUpdateOutcomeInstallerLaunched = 'installer_launched';
+  static const String appUpdateOutcomePermissionRequired =
+      'permission_required';
+  static const String appUpdateCacheDirectoryName = 'app_updates';
+  static const String appUpdateApkExtension = '.apk';
+  static const String appUpdatePartExtension = '.part';
+  static const String appUpdateFallbackFileName = 'keysi_notes_update.apk';
+  static const String appUpdateGitHubOwner = 'SRNM21';
+  static const String appUpdateGitHubRepo = 'keysi-notes';
+  static const String appUpdateGitHubApiHost = 'api.github.com';
+  static const String appUpdateGitHubWebHost = 'github.com';
+  static const String appUpdateGitHubUserContentSuffix =
+      '.githubusercontent.com';
+  static const String appUpdateGitHubLatestReleasePath =
+      '/repos/$appUpdateGitHubOwner/$appUpdateGitHubRepo/releases/latest';
+  static const String appUpdateAcceptHeaderValue =
+      'application/vnd.github+json';
+  static const String appUpdateApiVersionHeaderName = 'X-GitHub-Api-Version';
+  static const String appUpdateApiVersionHeaderValue = '2022-11-28';
+  static const String appUpdateUserAgentPrefix = 'KeysiNotes';
+  static const String appUpdateSha256DigestPrefix = 'sha256:';
+  static const String appUpdateHttpsScheme = 'https';
+  static const int appUpdateMaxRedirects = 5;
+  static const int appUpdateMinApkHeaderLength = 4;
+  static const List<int> appUpdateApkZipMagicBytes = <int>[
+    0x50,
+    0x4B,
+    0x03,
+    0x04,
+  ];
+  static const String appUpdateReleaseTagNameKey = 'tag_name';
+  static const String appUpdateReleaseNameKey = 'name';
+  static const String appUpdateReleaseBodyKey = 'body';
+  static const String appUpdateReleaseHtmlUrlKey = 'html_url';
+  static const String appUpdateReleasePublishedAtKey = 'published_at';
+  static const String appUpdateReleaseDraftKey = 'draft';
+  static const String appUpdateReleasePrereleaseKey = 'prerelease';
+  static const String appUpdateReleaseAssetsKey = 'assets';
+  static const String appUpdateAssetNameKey = 'name';
+  static const String appUpdateAssetDownloadUrlKey = 'browser_download_url';
+  static const String appUpdateAssetSizeKey = 'size';
+  static const String appUpdateAssetDigestKey = 'digest';
+  static const List<String> appUpdateKnownAbiTokens = <String>[
+    'arm64-v8a',
+    'armeabi-v7a',
+    'x86_64',
+    'x86',
+    'armeabi',
+  ];
+  static const String appUpdateUniversalToken = 'universal';
 }

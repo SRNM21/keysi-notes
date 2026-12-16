@@ -1,4 +1,6 @@
 -keep class com.greg.keysi_notes.MainActivity { *; }
+-keep class com.greg.keysi_notes.AppUpdateHandler { *; }
+-keep class com.greg.keysi_notes.AppUpdateReplacedReceiver { *; }
 
 -keep class io.flutter.app.** { *; }
 -keep class io.flutter.plugin.** { *; }

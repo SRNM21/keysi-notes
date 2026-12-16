@@ -7,6 +7,7 @@ class SidebarNavItem extends StatelessWidget {
   final IconData leadingIcon;
   final String title;
   final IconData? trailingIcon;
+  final Widget? trailing;
   final bool isActive;
   final VoidCallback onTap;
 
@@ -15,6 +16,7 @@ class SidebarNavItem extends StatelessWidget {
     required this.leadingIcon,
     required this.title,
     this.trailingIcon,
+    this.trailing,
     required this.isActive,
     required this.onTap,
   });
@@ -37,15 +39,17 @@ class SidebarNavItem extends StatelessWidget {
         ),
       ),
       title: title,
-      trailing: trailingIcon == null
-          ? null
-          : ExcludeSemantics(
-              child: Icon(
-                trailingIcon,
-                size: AppStyle.iconSizeXS,
-                color: isActive ? colors.primary : colors.tertiary,
-              ),
-            ),
+      trailing:
+          trailing ??
+          (trailingIcon == null
+              ? null
+              : ExcludeSemantics(
+                  child: Icon(
+                    trailingIcon,
+                    size: AppStyle.iconSizeXS,
+                    color: isActive ? colors.primary : colors.tertiary,
+                  ),
+                )),
       onTap: onTap,
     );
   }

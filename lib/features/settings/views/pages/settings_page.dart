@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:keysi_notes/core/app/package_app_info_service.dart';
 import 'package:keysi_notes/core/config/app_routes.dart';
 import 'package:keysi_notes/core/config/app_strings.dart';
 import 'package:keysi_notes/core/contracts/app_info_service.dart';
 import 'package:keysi_notes/core/contracts/app_setting_repository.dart';
+import 'package:keysi_notes/core/contracts/app_update_service.dart';
 import 'package:keysi_notes/core/contracts/backup_file_gateway.dart';
 import 'package:keysi_notes/core/contracts/backup_service.dart';
 import 'package:keysi_notes/core/contracts/calendar_reminder_repository.dart';
@@ -15,10 +17,13 @@ import 'package:keysi_notes/core/contracts/time_zone_service.dart';
 import 'package:keysi_notes/core/extensions/bloc.dart';
 import 'package:keysi_notes/core/theme/app_theme_mode.dart';
 import 'package:keysi_notes/core/theme/theme_cubit.dart';
+import 'package:keysi_notes/core/update/app_update_cubit.dart';
+import 'package:keysi_notes/core/update/github_app_update_service.dart';
 import 'package:keysi_notes/core/utils/messenger.dart';
 import 'package:keysi_notes/features/folders/bloc/folders_bloc.dart';
 import 'package:keysi_notes/features/notes/bloc/notes_bloc.dart';
 import 'package:keysi_notes/features/settings/bloc/settings_bloc.dart';
+import 'package:keysi_notes/features/settings/views/components/app_update_release_notes_sheet.dart';
 import 'package:keysi_notes/features/settings/views/components/change_pin_sheet.dart';
 import 'package:keysi_notes/features/settings/views/components/decrypt_backup_pin_sheet.dart';
 import 'package:keysi_notes/features/settings/views/components/restore_confirmation_dialog.dart';
@@ -138,6 +143,17 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
+  void _handleViewReleaseNotes(
+    BuildContext context,
+    AppUpdateState updateState,
+  ) {
+    final AppUpdateRelease? release = updateState.availableRelease;
+    if (release == null || !release.hasReleaseNotes) {
+      return;
+    }
+    unawaited(AppUpdateReleaseNotesSheet.show(context, release: release));
+  }
+
   void _syncAppDataBlocs(BuildContext context) {
     final NotesBloc? notesBloc = context.readOrNull<NotesBloc>();
     if (notesBloc != null && !notesBloc.isClosed) {
@@ -157,100 +173,140 @@ class SettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocLayout<SettingsBloc, SettingsState>(
+    return BlocLayout<AppUpdateCubit, AppUpdateState>(
       reuseExisting: true,
-      create: (BuildContext ctx) => SettingsBloc(
-        appSettingRepository: ctx.read<AppSettingRepository>(),
-        timeZoneService: ctx.read<TimeZoneService>(),
-        backupService: ctx.read<BackupService>(),
-        calendarReminderRepository: ctx.read<CalendarReminderRepository>(),
-        reminderNotificationService: ctx.read<ReminderNotificationService>(),
-        appInfoService: ctx.readOrNull<AppInfoService>(),
-      )..add(const LoadSettings()),
-      builder: (BuildContext context, SettingsState state) {
-        return MultiBlocListener(
-          listeners: <BlocListener<SettingsBloc, SettingsState>>[
-            BlocListener<SettingsBloc, SettingsState>(
-              listenWhen: (SettingsState previous, SettingsState current) {
-                if (current is! SettingsLoaded || current.feedback == null) {
-                  return false;
-                }
-                final SettingsLoaded? prev = previous is SettingsLoaded
-                    ? previous
-                    : null;
-                return current.feedback!.sequence != prev?.feedback?.sequence;
-              },
-              listener: (BuildContext context, SettingsState currentState) {
-                final SettingsLoaded loaded = currentState as SettingsLoaded;
-                Messenger.showSnackBar(
-                  content: Flexible(child: Text(loaded.feedback!.message)),
-                  isError: loaded.feedback!.isError,
-                );
-              },
+      create: (BuildContext ctx) => AppUpdateCubit(
+        updateService:
+            ctx.readOrNull<AppUpdateService>() ??
+            GitHubAppUpdateService(
+              appInfoService:
+                  ctx.readOrNull<AppInfoService>() ?? PackageAppInfoService(),
             ),
-            BlocListener<SettingsBloc, SettingsState>(
-              listenWhen: (SettingsState previous, SettingsState current) {
-                if (current is! SettingsLoaded ||
-                    current.pendingRestoreFile == null) {
-                  return false;
-                }
-                final SettingsLoaded? prev = previous is SettingsLoaded
-                    ? previous
-                    : null;
-                return current.restorePromptSequence !=
-                    (prev?.restorePromptSequence ?? 0);
-              },
-              listener: (BuildContext context, SettingsState currentState) {
-                final SettingsLoaded loaded = currentState as SettingsLoaded;
-                unawaited(
-                  _handleRestorePrompt(context, loaded.pendingRestoreFile!),
-                );
-              },
-            ),
-            BlocListener<SettingsBloc, SettingsState>(
-              listenWhen: (SettingsState previous, SettingsState current) {
-                if (current is! SettingsLoaded) {
-                  return false;
-                }
-                final SettingsLoaded? prev = previous is SettingsLoaded
-                    ? previous
-                    : null;
-                return prev == null || current.themeMode != prev.themeMode;
-              },
-              listener: (BuildContext context, SettingsState currentState) {
-                final SettingsLoaded loaded = currentState as SettingsLoaded;
-                final ThemeCubit? themeCubit = context.readOrNull<ThemeCubit>();
-                if (themeCubit != null && !themeCubit.isClosed) {
-                  themeCubit.applyThemeMode(loaded.themeMode);
-                }
-              },
-            ),
-            BlocListener<SettingsBloc, SettingsState>(
-              listenWhen: (SettingsState previous, SettingsState current) {
-                if (current is! SettingsLoaded) {
-                  return false;
-                }
-                final SettingsLoaded? prev = previous is SettingsLoaded
-                    ? previous
-                    : null;
-                return current.dataSyncVersion > (prev?.dataSyncVersion ?? 0);
-              },
-              listener: (BuildContext context, SettingsState currentState) {
-                _syncAppDataBlocs(context);
-              },
-            ),
-          ],
-          child: _buildBody(context, state),
+      ),
+      listenWhen: (AppUpdateState previous, AppUpdateState current) {
+        if (current.feedback == null) {
+          return false;
+        }
+        return current.feedback!.sequence != previous.feedback?.sequence;
+      },
+      listener: (BuildContext context, AppUpdateState updateState) {
+        final AppUpdateFeedback feedback = updateState.feedback!;
+        Messenger.showSnackBar(
+          content: Flexible(child: Text(feedback.message)),
+          isError: feedback.isError,
+        );
+      },
+      builder: (BuildContext context, AppUpdateState updateState) {
+        return BlocLayout<SettingsBloc, SettingsState>(
+          reuseExisting: true,
+          create: (BuildContext ctx) => SettingsBloc(
+            appSettingRepository: ctx.read<AppSettingRepository>(),
+            timeZoneService: ctx.read<TimeZoneService>(),
+            backupService: ctx.read<BackupService>(),
+            calendarReminderRepository: ctx.read<CalendarReminderRepository>(),
+            reminderNotificationService: ctx
+                .read<ReminderNotificationService>(),
+            appInfoService: ctx.readOrNull<AppInfoService>(),
+          )..add(const LoadSettings()),
+          builder: (BuildContext context, SettingsState state) {
+            return MultiBlocListener(
+              listeners: <BlocListener<SettingsBloc, SettingsState>>[
+                BlocListener<SettingsBloc, SettingsState>(
+                  listenWhen: (SettingsState previous, SettingsState current) {
+                    if (current is! SettingsLoaded ||
+                        current.feedback == null) {
+                      return false;
+                    }
+                    final SettingsLoaded? prev = previous is SettingsLoaded
+                        ? previous
+                        : null;
+                    return current.feedback!.sequence !=
+                        prev?.feedback?.sequence;
+                  },
+                  listener: (BuildContext context, SettingsState currentState) {
+                    final SettingsLoaded loaded =
+                        currentState as SettingsLoaded;
+                    Messenger.showSnackBar(
+                      content: Flexible(child: Text(loaded.feedback!.message)),
+                      isError: loaded.feedback!.isError,
+                    );
+                  },
+                ),
+                BlocListener<SettingsBloc, SettingsState>(
+                  listenWhen: (SettingsState previous, SettingsState current) {
+                    if (current is! SettingsLoaded ||
+                        current.pendingRestoreFile == null) {
+                      return false;
+                    }
+                    final SettingsLoaded? prev = previous is SettingsLoaded
+                        ? previous
+                        : null;
+                    return current.restorePromptSequence !=
+                        (prev?.restorePromptSequence ?? 0);
+                  },
+                  listener: (BuildContext context, SettingsState currentState) {
+                    final SettingsLoaded loaded =
+                        currentState as SettingsLoaded;
+                    unawaited(
+                      _handleRestorePrompt(context, loaded.pendingRestoreFile!),
+                    );
+                  },
+                ),
+                BlocListener<SettingsBloc, SettingsState>(
+                  listenWhen: (SettingsState previous, SettingsState current) {
+                    if (current is! SettingsLoaded) {
+                      return false;
+                    }
+                    final SettingsLoaded? prev = previous is SettingsLoaded
+                        ? previous
+                        : null;
+                    return prev == null || current.themeMode != prev.themeMode;
+                  },
+                  listener: (BuildContext context, SettingsState currentState) {
+                    final SettingsLoaded loaded =
+                        currentState as SettingsLoaded;
+                    final ThemeCubit? themeCubit = context
+                        .readOrNull<ThemeCubit>();
+                    if (themeCubit != null && !themeCubit.isClosed) {
+                      themeCubit.applyThemeMode(loaded.themeMode);
+                    }
+                  },
+                ),
+                BlocListener<SettingsBloc, SettingsState>(
+                  listenWhen: (SettingsState previous, SettingsState current) {
+                    if (current is! SettingsLoaded) {
+                      return false;
+                    }
+                    final SettingsLoaded? prev = previous is SettingsLoaded
+                        ? previous
+                        : null;
+                    return current.dataSyncVersion >
+                        (prev?.dataSyncVersion ?? 0);
+                  },
+                  listener: (BuildContext context, SettingsState currentState) {
+                    _syncAppDataBlocs(context);
+                  },
+                ),
+              ],
+              child: _buildBody(context, state, updateState),
+            );
+          },
         );
       },
     );
   }
 
-  Widget _buildBody(BuildContext context, SettingsState state) {
+  Widget _buildBody(
+    BuildContext context,
+    SettingsState state,
+    AppUpdateState updateState,
+  ) {
     if (state is SettingsLoaded) {
       final SettingsBloc bloc = context.read<SettingsBloc>();
+      final AppUpdateCubit updateCubit = context.read<AppUpdateCubit>();
       return SettingsLayout(
         state: state,
+        updateState: updateState,
         onThemeModeSelected: (AppThemeMode mode) =>
             bloc.add(SelectThemeMode(mode)),
         onEditTimeZone: () => unawaited(_handleEditTimeZone(context, state)),
@@ -258,6 +314,12 @@ class SettingsPage extends StatelessWidget {
         onCreateBackup: () => unawaited(_handleCreateBackup(context)),
         onRestoreBackup: () => unawaited(_handleRestoreBackup(context)),
         onOpenAbout: () => _handleOpenAbout(context),
+        onCheckForUpdates: () =>
+            unawaited(updateCubit.checkForUpdate(userInitiated: true)),
+        onStartUpdate: () => unawaited(updateCubit.startUpdate()),
+        onCancelUpdateDownload: updateCubit.cancelDownload,
+        onInstallUpdate: () => unawaited(updateCubit.installDownloadedUpdate()),
+        onViewReleaseNotes: () => _handleViewReleaseNotes(context, updateState),
       );
     }
 
