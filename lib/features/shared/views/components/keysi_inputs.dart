@@ -146,6 +146,20 @@ class _KeysiSearchFieldState extends State<KeysiSearchField> {
   }
 
   @override
+  void didUpdateWidget(covariant KeysiSearchField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      if (widget.controller == null) {
+        _internalController ??= TextEditingController();
+      } else {
+        _internalController?.dispose();
+        _internalController = null;
+      }
+      _hasText = _effectiveController.text.isNotEmpty;
+    }
+  }
+
+  @override
   void dispose() {
     _internalController?.dispose();
     super.dispose();

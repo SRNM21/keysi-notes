@@ -136,23 +136,55 @@ class KeysiButton extends StatelessWidget {
 
   ButtonStyle _buildVariantStyle(BuildContext context) {
     final ColorScheme colors = context.colors;
+    final bool isDark = colors.brightness == Brightness.dark;
 
     return switch (variant) {
-      KButtonVariant.primary => _primaryStyle(colors),
-      KButtonVariant.secondary => _secondaryStyle(colors),
-      KButtonVariant.tonal => _tonalStyle(colors),
+      KButtonVariant.primary => _solidStyle(
+        fill: colors.secondary,
+        foreground: colors.onSecondary,
+        focusColor: colors.primary.withValues(alpha: AppDimensions.alphaHalf),
+      ),
+      KButtonVariant.secondary => _surfaceStyle(
+        colors: colors,
+        fill: isDark ? colors.surfaceContainer : colors.surface,
+        activeFill: isDark
+            ? colors.surfaceContainerHighest
+            : colors.surfaceContainer,
+      ),
+      KButtonVariant.tonal => _surfaceStyle(
+        colors: colors,
+        fill: isDark ? colors.surfaceContainerHighest : colors.surfaceContainer,
+        activeFill: isDark
+            ? colors.surfaceContainer
+            : colors.surfaceContainerHighest,
+      ),
       KButtonVariant.outline => _outlineStyle(colors),
-      KButtonVariant.ghost => _ghostStyle(colors),
+      KButtonVariant.ghost => _ghostVariantStyle(
+        foreground: colors.onSurface,
+        activeFill: colors.surfaceContainer,
+        focusColor: colors.primary.withValues(alpha: AppDimensions.alphaHalf),
+        overlayColor: colors.secondary,
+      ),
       KButtonVariant.destructive => _destructiveStyle(colors),
-      KButtonVariant.destructiveSolid => _destructiveSolidStyle(colors),
-      KButtonVariant.destructiveGhost => _destructiveGhostStyle(colors),
+      KButtonVariant.destructiveSolid => _solidStyle(
+        fill: isDark ? colors.error : colors.onErrorContainer,
+        foreground: colors.onError,
+        focusColor: colors.error,
+      ),
+      KButtonVariant.destructiveGhost => _ghostVariantStyle(
+        foreground: isDark ? colors.error : colors.onErrorContainer,
+        activeFill: colors.errorContainer,
+        focusColor: colors.error,
+        overlayColor: isDark ? colors.error : colors.onErrorContainer,
+      ),
     };
   }
 
-  ButtonStyle _primaryStyle(ColorScheme colors) {
-    final Color fill = colors.secondary;
-    final Color foreground = colors.onSecondary;
-
+  ButtonStyle _solidStyle({
+    required Color fill,
+    required Color foreground,
+    required Color focusColor,
+  }) {
     return ButtonStyle(
       backgroundColor: WidgetStateProperty.resolveWith<Color?>((
         Set<WidgetState> states,
@@ -169,21 +201,16 @@ class KeysiButton extends StatelessWidget {
         return fill;
       }),
       foregroundColor: _foregroundProperty(foreground),
-      side: _borderProperty(
-        focusColor: colors.primary.withValues(alpha: AppDimensions.alphaHalf),
-      ),
+      side: _borderProperty(focusColor: focusColor),
       overlayColor: _interactionColor(foreground),
     );
   }
 
-  ButtonStyle _secondaryStyle(ColorScheme colors) {
-    final bool isDark = colors.brightness == Brightness.dark;
-    final Color fill = isDark ? colors.surfaceContainer : colors.surface;
-    final Color activeFill = isDark
-        ? colors.surfaceContainerHighest
-        : colors.surfaceContainer;
-    final Color foreground = colors.primary;
-
+  ButtonStyle _surfaceStyle({
+    required ColorScheme colors,
+    required Color fill,
+    required Color activeFill,
+  }) {
     return ButtonStyle(
       backgroundColor: WidgetStateProperty.resolveWith<Color?>((
         Set<WidgetState> states,
@@ -197,49 +224,7 @@ class KeysiButton extends StatelessWidget {
         }
         return fill;
       }),
-      foregroundColor: _foregroundProperty(foreground),
-      side: _borderProperty(
-        focusColor: colors.primary.withValues(alpha: AppDimensions.alphaHalf),
-        baseResolver: (Set<WidgetState> states) {
-          final Color borderColor = states.contains(WidgetState.disabled)
-              ? _disabled(colors.outline)
-              : colors.outline.withValues(
-                  alpha: AppDimensions.alphaOutlineStrong,
-                );
-          return BorderSide(
-            color: borderColor,
-            width: AppDimensions.borderWidthMedium,
-          );
-        },
-      ),
-      overlayColor: _interactionColor(colors.secondary),
-    );
-  }
-
-  ButtonStyle _tonalStyle(ColorScheme colors) {
-    final bool isDark = colors.brightness == Brightness.dark;
-    final Color fill = isDark
-        ? colors.surfaceContainerHighest
-        : colors.surfaceContainer;
-    final Color activeFill = isDark
-        ? colors.surfaceContainer
-        : colors.surfaceContainerHighest;
-    final Color foreground = colors.primary;
-
-    return ButtonStyle(
-      backgroundColor: WidgetStateProperty.resolveWith<Color?>((
-        Set<WidgetState> states,
-      ) {
-        if (states.contains(WidgetState.disabled)) {
-          return _disabled(fill);
-        }
-        if (states.contains(WidgetState.pressed) ||
-            states.contains(WidgetState.hovered)) {
-          return activeFill;
-        }
-        return fill;
-      }),
-      foregroundColor: _foregroundProperty(foreground),
+      foregroundColor: _foregroundProperty(colors.primary),
       side: _borderProperty(
         focusColor: colors.primary.withValues(alpha: AppDimensions.alphaHalf),
         baseResolver: (Set<WidgetState> states) {
@@ -289,7 +274,12 @@ class KeysiButton extends StatelessWidget {
     );
   }
 
-  ButtonStyle _ghostStyle(ColorScheme colors) {
+  ButtonStyle _ghostVariantStyle({
+    required Color foreground,
+    required Color activeFill,
+    required Color focusColor,
+    required Color overlayColor,
+  }) {
     return ButtonStyle(
       backgroundColor: WidgetStateProperty.resolveWith<Color?>((
         Set<WidgetState> states,
@@ -299,16 +289,16 @@ class KeysiButton extends StatelessWidget {
         }
         if (states.contains(WidgetState.pressed) ||
             states.contains(WidgetState.hovered)) {
-          return colors.surfaceContainer;
+          return activeFill;
         }
         return Colors.transparent;
       }),
-      foregroundColor: _foregroundProperty(colors.onSurface),
+      foregroundColor: _foregroundProperty(foreground),
       side: _borderProperty(
-        focusColor: colors.primary.withValues(alpha: AppDimensions.alphaHalf),
+        focusColor: focusColor,
         baseResolver: (_) => BorderSide.none,
       ),
-      overlayColor: _interactionColor(colors.secondary),
+      overlayColor: _interactionColor(overlayColor),
     );
   }
 
@@ -363,58 +353,6 @@ class KeysiButton extends StatelessWidget {
     );
   }
 
-  ButtonStyle _destructiveSolidStyle(ColorScheme colors) {
-    final bool isDark = colors.brightness == Brightness.dark;
-    final Color fill = isDark ? colors.error : colors.onErrorContainer;
-    final Color foreground = colors.onError;
-
-    return ButtonStyle(
-      backgroundColor: WidgetStateProperty.resolveWith<Color?>((
-        Set<WidgetState> states,
-      ) {
-        if (states.contains(WidgetState.disabled)) {
-          return _disabled(fill);
-        }
-        if (states.contains(WidgetState.pressed)) {
-          return fill.withValues(alpha: AppDimensions.alphaPressedFill);
-        }
-        if (states.contains(WidgetState.hovered)) {
-          return fill.withValues(alpha: AppDimensions.alphaHoverFill);
-        }
-        return fill;
-      }),
-      foregroundColor: _foregroundProperty(foreground),
-      side: _borderProperty(focusColor: colors.error),
-      overlayColor: _interactionColor(foreground),
-    );
-  }
-
-  ButtonStyle _destructiveGhostStyle(ColorScheme colors) {
-    final bool isDark = colors.brightness == Brightness.dark;
-    final Color foreground = isDark ? colors.error : colors.onErrorContainer;
-
-    return ButtonStyle(
-      backgroundColor: WidgetStateProperty.resolveWith<Color?>((
-        Set<WidgetState> states,
-      ) {
-        if (states.contains(WidgetState.disabled)) {
-          return Colors.transparent;
-        }
-        if (states.contains(WidgetState.pressed) ||
-            states.contains(WidgetState.hovered)) {
-          return colors.errorContainer;
-        }
-        return Colors.transparent;
-      }),
-      foregroundColor: _foregroundProperty(foreground),
-      side: _borderProperty(
-        focusColor: colors.error,
-        baseResolver: (_) => BorderSide.none,
-      ),
-      overlayColor: _interactionColor(foreground),
-    );
-  }
-
   ButtonStyle _buildStyle(BuildContext context) {
     final ButtonStyle defaultStyle = ButtonStyle(
       textStyle: WidgetStatePropertyAll<TextStyle?>(_textStyle(context)),
@@ -461,38 +399,6 @@ class KeysiButton extends StatelessWidget {
     });
   }
 
-  Widget _buildContent() {
-    final double iconGap = size == KButtonSize.extraSmall
-        ? AppStyle.s1
-        : AppStyle.s2;
-    final List<Widget> children = <Widget>[
-      if (prefixIcon != null) ...<Widget>[
-        _buildIcon(prefixIcon!),
-        SizedBox(width: iconGap),
-      ],
-      child,
-      if (suffixIcon != null) ...<Widget>[
-        SizedBox(width: iconGap),
-        _buildIcon(suffixIcon!),
-      ],
-    ];
-
-    if (children.length == 1) {
-      return children.first;
-    }
-
-    return Row(mainAxisSize: MainAxisSize.min, children: children);
-  }
-
-  Widget _buildIcon(Widget icon) {
-    return ExcludeSemantics(
-      child: IconTheme.merge(
-        data: IconThemeData(size: _iconSize),
-        child: icon,
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     Widget button = ConstrainedBox(
@@ -501,7 +407,13 @@ class KeysiButton extends StatelessWidget {
         onLongPress: onLongPressed,
         onPressed: onPressed,
         style: _buildStyle(context),
-        child: _buildContent(),
+        child: _KeysiButtonContent(
+          size: size,
+          iconSize: _iconSize,
+          prefixIcon: prefixIcon,
+          suffixIcon: suffixIcon,
+          child: child,
+        ),
       ),
     );
 
@@ -523,6 +435,65 @@ class KeysiButton extends StatelessWidget {
     }
 
     return button;
+  }
+}
+
+class _KeysiButtonContent extends StatelessWidget {
+  final KButtonSize size;
+  final double iconSize;
+  final Widget? prefixIcon;
+  final Widget? suffixIcon;
+  final Widget child;
+
+  const _KeysiButtonContent({
+    required this.size,
+    required this.iconSize,
+    required this.prefixIcon,
+    required this.suffixIcon,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (prefixIcon == null && suffixIcon == null) {
+      return child;
+    }
+
+    final double iconGap = size == KButtonSize.extraSmall
+        ? AppStyle.s1
+        : AppStyle.s2;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        if (prefixIcon != null) ...<Widget>[
+          _KeysiButtonIcon(iconSize: iconSize, icon: prefixIcon!),
+          SizedBox(width: iconGap),
+        ],
+        child,
+        if (suffixIcon != null) ...<Widget>[
+          SizedBox(width: iconGap),
+          _KeysiButtonIcon(iconSize: iconSize, icon: suffixIcon!),
+        ],
+      ],
+    );
+  }
+}
+
+class _KeysiButtonIcon extends StatelessWidget {
+  final double iconSize;
+  final Widget icon;
+
+  const _KeysiButtonIcon({required this.iconSize, required this.icon});
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: IconTheme.merge(
+        data: IconThemeData(size: iconSize),
+        child: icon,
+      ),
+    );
   }
 }
 

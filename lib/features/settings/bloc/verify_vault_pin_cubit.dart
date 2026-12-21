@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:keysi_notes/core/config/config.dart';
+import 'package:keysi_notes/core/config/app_dimensions.dart';
+import 'package:keysi_notes/core/config/app_strings.dart';
+import 'package:keysi_notes/core/config/security_config.dart';
 import 'package:keysi_notes/core/contracts/app_setting_repository.dart';
-import 'package:keysi_notes/features/settings/services/vault_pin_verifier.dart';
+import 'package:keysi_notes/features/shared/utils/vault_pin_verifier.dart';
 
 class VerifyVaultPinState extends Equatable {
   final String enteredPin;
@@ -113,10 +115,10 @@ class VerifyVaultPinCubit extends Cubit<VerifyVaultPinState> {
   Future<void> enterDigit(String digit) async {
     await _initCompleter.future;
     if (isClosed || !state.isKeypadEnabled) return;
-    if (state.enteredPin.length >= Config.pinLength) return;
+    if (state.enteredPin.length >= SecurityConfig.pinLength) return;
 
     final String nextPin = state.enteredPin + digit;
-    if (nextPin.length < Config.pinLength) {
+    if (nextPin.length < SecurityConfig.pinLength) {
       emit(state.copyWith(enteredPin: nextPin, message: () => null));
       return;
     }

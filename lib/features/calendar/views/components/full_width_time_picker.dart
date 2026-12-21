@@ -58,40 +58,6 @@ class _FullWidthTimePickerState extends State<FullWidthTimePicker> {
     widget.onTimeChanged(hour24, _minute);
   }
 
-  Widget _buildWheelItem(BuildContext context, String text) {
-    return Center(
-      child: Text(
-        text,
-        style: context.textTheme.titleMedium?.copyWith(
-          fontSize: AppStyle.fontSizeLG,
-          fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildWheel({
-    required FixedExtentScrollController controller,
-    required ValueChanged<int> onSelectedItemChanged,
-    required List<Widget> children,
-    bool looping = false,
-  }) {
-    return Expanded(
-      child: CupertinoPicker(
-        scrollController: controller,
-        itemExtent: AppDimensions.timePickerItemExtent,
-        looping: looping,
-        squeeze: AppDimensions.timePickerSqueeze,
-        useMagnifier: true,
-        magnification: AppDimensions.timePickerMagnification,
-        backgroundColor: Colors.transparent,
-        selectionOverlay: const SizedBox.shrink(),
-        onSelectedItemChanged: onSelectedItemChanged,
-        children: children,
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final ColorScheme colors = context.colors;
@@ -116,7 +82,7 @@ class _FullWidthTimePickerState extends State<FullWidthTimePicker> {
           ),
           Row(
             children: <Widget>[
-              _buildWheel(
+              _TimePickerWheel(
                 controller: _hourController,
                 looping: true,
                 onSelectedItemChanged: (int index) {
@@ -125,7 +91,7 @@ class _FullWidthTimePickerState extends State<FullWidthTimePicker> {
                 },
                 children: List<Widget>.generate(
                   AppDimensions.hoursPerHalfDay,
-                  (int index) => _buildWheelItem(context, '${index + 1}'),
+                  (int index) => _TimePickerWheelItem(text: '${index + 1}'),
                 ),
               ),
               Padding(
@@ -138,7 +104,7 @@ class _FullWidthTimePickerState extends State<FullWidthTimePicker> {
                   ),
                 ),
               ),
-              _buildWheel(
+              _TimePickerWheel(
                 controller: _minuteController,
                 looping: true,
                 onSelectedItemChanged: (int index) {
@@ -147,29 +113,79 @@ class _FullWidthTimePickerState extends State<FullWidthTimePicker> {
                 },
                 children: List<Widget>.generate(
                   AppDimensions.minutesPerHour,
-                  (int index) => _buildWheelItem(
-                    context,
-                    index.toString().padLeft(
+                  (int index) => _TimePickerWheelItem(
+                    text: index.toString().padLeft(
                       AppDimensions.minutePadWidth,
                       AppStrings.zeroPadChar,
                     ),
                   ),
                 ),
               ),
-              _buildWheel(
+              _TimePickerWheel(
                 controller: _periodController,
                 onSelectedItemChanged: (int index) {
                   _isPm = index == 1;
                   _emitTime();
                 },
-                children: <Widget>[
-                  _buildWheelItem(context, AppStrings.amLabel),
-                  _buildWheelItem(context, AppStrings.pmLabel),
+                children: const <Widget>[
+                  _TimePickerWheelItem(text: AppStrings.amLabel),
+                  _TimePickerWheelItem(text: AppStrings.pmLabel),
                 ],
               ),
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _TimePickerWheel extends StatelessWidget {
+  final FixedExtentScrollController controller;
+  final ValueChanged<int> onSelectedItemChanged;
+  final List<Widget> children;
+  final bool looping;
+
+  const _TimePickerWheel({
+    required this.controller,
+    required this.onSelectedItemChanged,
+    required this.children,
+    this.looping = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: CupertinoPicker(
+        scrollController: controller,
+        itemExtent: AppDimensions.timePickerItemExtent,
+        looping: looping,
+        squeeze: AppDimensions.timePickerSqueeze,
+        useMagnifier: true,
+        magnification: AppDimensions.timePickerMagnification,
+        backgroundColor: Colors.transparent,
+        selectionOverlay: const SizedBox.shrink(),
+        onSelectedItemChanged: onSelectedItemChanged,
+        children: children,
+      ),
+    );
+  }
+}
+
+class _TimePickerWheelItem extends StatelessWidget {
+  final String text;
+
+  const _TimePickerWheelItem({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Text(
+        text,
+        style: context.textTheme.titleMedium?.copyWith(
+          fontSize: AppStyle.fontSizeLG,
+          fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+        ),
       ),
     );
   }

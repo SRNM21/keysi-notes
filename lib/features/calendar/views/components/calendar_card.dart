@@ -239,25 +239,68 @@ class _CalendarCardState extends State<CalendarCard> {
             const SizedBox(height: AppStyle.s4),
             const CalendarWeekdaysRow(),
             const SizedBox(height: AppStyle.s2),
-            _buildSlidableDaysContainer(),
+            _SlidableCalendarDaysContainer(
+              controller: _monthPageController,
+              selectedDate: widget.selectedDate,
+              onChangeMonth: widget.onChangeMonth,
+              onSelectDate: widget.onSelectDate,
+              hasReminders: widget.hasReminders,
+              reminderCountForDate: widget.reminderCountForDate,
+              resolveGridHeight: _resolveCurrentGridHeight,
+            ),
           ] else ...<Widget>[
             const SizedBox(height: AppStyle.s3),
             const KeysiDivider(alpha: AppDimensions.alphaYearDivider),
             const SizedBox(height: AppStyle.s3),
             if (yearCardHeight != null)
-              Expanded(child: _buildYearView())
+              Expanded(
+                child: CalendarYearView(
+                  controller: _yearPageController,
+                  focusedMonth: widget.focusedMonth,
+                  hasReminders: widget.hasReminders,
+                  onSelectMonth: widget.onSelectMonthFromYearView,
+                  onYearChanged: widget.onChangeDisplayedYear,
+                ),
+              )
             else
               SizedBox(
                 height: AppDimensions.calendarYearGridHeight,
-                child: _buildYearView(),
+                child: CalendarYearView(
+                  controller: _yearPageController,
+                  focusedMonth: widget.focusedMonth,
+                  hasReminders: widget.hasReminders,
+                  onSelectMonth: widget.onSelectMonthFromYearView,
+                  onYearChanged: widget.onChangeDisplayedYear,
+                ),
               ),
           ],
         ],
       ),
     );
   }
+}
 
-  Widget _buildSlidableDaysContainer() {
+class _SlidableCalendarDaysContainer extends StatelessWidget {
+  final PageController controller;
+  final DateTime selectedDate;
+  final ValueChanged<DateTime> onChangeMonth;
+  final ValueChanged<DateTime> onSelectDate;
+  final bool Function(DateTime date)? hasReminders;
+  final int Function(DateTime date)? reminderCountForDate;
+  final double Function(double cellSize, double cellSpacing) resolveGridHeight;
+
+  const _SlidableCalendarDaysContainer({
+    required this.controller,
+    required this.selectedDate,
+    required this.onChangeMonth,
+    required this.onSelectDate,
+    required this.hasReminders,
+    required this.reminderCountForDate,
+    required this.resolveGridHeight,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         const double cellSpacing = AppDimensions.calendarDayCellSpacing;
@@ -265,15 +308,14 @@ class _CalendarCardState extends State<CalendarCard> {
             (constraints.maxWidth -
                 (cellSpacing * (AppDimensions.calendarDaysPerWeek - 1))) /
             AppDimensions.calendarDaysPerWeek;
-        final double cellSize = rawCellSize.clamp(
-          0.0,
-          AppDimensions.calendarMaxDayCellSize,
-        );
+        final double cellSize = rawCellSize
+            .clamp(0, AppDimensions.calendarMaxDayCellSize)
+            .toDouble();
 
         final Widget pageView = PageView.builder(
-          controller: _monthPageController,
+          controller: controller,
           onPageChanged: (int page) {
-            widget.onChangeMonth(CalendarDateUtils.pageToMonth(page));
+            onChangeMonth(CalendarDateUtils.pageToMonth(page));
           },
           itemBuilder: (BuildContext context, int page) {
             return ClipRect(
@@ -283,12 +325,12 @@ class _CalendarCardState extends State<CalendarCard> {
                 maxHeight: double.infinity,
                 child: CalendarMonthGrid(
                   month: CalendarDateUtils.pageToMonth(page),
-                  selectedDate: widget.selectedDate,
+                  selectedDate: selectedDate,
                   cellSize: cellSize,
                   cellSpacing: cellSpacing,
-                  hasReminders: widget.hasReminders,
-                  reminderCountForDate: widget.reminderCountForDate,
-                  onSelectDate: widget.onSelectDate,
+                  hasReminders: hasReminders,
+                  reminderCountForDate: reminderCountForDate,
+                  onSelectDate: onSelectDate,
                 ),
               ),
             );
@@ -296,26 +338,16 @@ class _CalendarCardState extends State<CalendarCard> {
         );
 
         return AnimatedBuilder(
-          animation: _monthPageController,
+          animation: controller,
           child: pageView,
           builder: (BuildContext context, Widget? child) {
             return SizedBox(
-              height: _resolveCurrentGridHeight(cellSize, cellSpacing),
+              height: resolveGridHeight(cellSize, cellSpacing),
               child: child,
             );
           },
         );
       },
-    );
-  }
-
-  Widget _buildYearView() {
-    return CalendarYearView(
-      controller: _yearPageController,
-      focusedMonth: widget.focusedMonth,
-      hasReminders: widget.hasReminders,
-      onSelectMonth: widget.onSelectMonthFromYearView,
-      onYearChanged: widget.onChangeDisplayedYear,
     );
   }
 }

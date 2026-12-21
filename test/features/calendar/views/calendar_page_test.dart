@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:keysi_notes/core/config/config.dart';
+import 'package:keysi_notes/core/config/app_routes.dart';
+import 'package:keysi_notes/core/config/app_strings.dart';
 import 'package:keysi_notes/core/contracts/calendar_reminder_repository.dart';
 import 'package:keysi_notes/core/contracts/folder_repository.dart';
 import 'package:keysi_notes/core/contracts/note_repository.dart';
@@ -22,7 +23,6 @@ import 'package:keysi_notes/features/calendar/views/components/reminder_alert_pi
 import 'package:keysi_notes/features/calendar/views/components/reminder_detail_dialog.dart';
 import 'package:keysi_notes/features/calendar/views/components/reminders_section.dart';
 import 'package:keysi_notes/features/calendar/views/components/repeat_picker_sheet.dart';
-import 'package:keysi_notes/features/calendar/views/layouts/calendar_layout.dart';
 import 'package:keysi_notes/features/calendar/views/pages/add_reminder_page.dart';
 import 'package:keysi_notes/features/calendar/views/pages/calendar_page.dart';
 import 'package:keysi_notes/features/folders/bloc/folders_bloc.dart';
@@ -38,9 +38,18 @@ void main() {
       return MaterialApp(
         theme: theme ?? AppTheme.lightTheme,
         home: bloc != null
-            ? CalendarPageContentForTest(bloc: bloc)
+            ? BlocProvider<CalendarBloc>.value(
+                value: bloc,
+                child: const CalendarPage(),
+              )
             : const CalendarPage(),
       );
+    }
+
+    CalendarBloc createLoadedBloc(CalendarLoaded initialState) {
+      final CalendarBloc bloc = CalendarBloc()..emit(initialState);
+      addTearDown(bloc.close);
+      return bloc;
     }
 
     testWidgets('renders header, calendar card, and reminders section', (
@@ -50,25 +59,27 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(CalendarHeader), findsOneWidget);
-      expect(find.text(Config.calendarHeaderTitle), findsOneWidget);
-      expect(find.byTooltip('Sidebar'), findsOneWidget);
-      expect(find.byTooltip('Add Reminder'), findsNothing);
+      expect(find.text(AppStrings.calendarHeaderTitle), findsOneWidget);
+      expect(find.byTooltip(AppStrings.sidebarTooltip), findsOneWidget);
+      expect(find.byTooltip(AppStrings.addReminderAction), findsNothing);
       expect(find.byType(HeaderIconButton), findsOneWidget);
 
       expect(find.byType(CalendarCard), findsOneWidget);
-      expect(find.text('Today'), findsNWidgets(2));
+      expect(find.text(AppStrings.todayLabel), findsNWidgets(2));
 
       expect(find.byType(RemindersSection), findsOneWidget);
-      expect(find.text(Config.calendarRemindersTitle), findsOneWidget);
-      expect(find.text(Config.calendarAddReminderButtonText), findsOneWidget);
-      expect(find.text(Config.calendarEmptyRemindersText), findsOneWidget);
+      expect(find.text(AppStrings.calendarRemindersTitle), findsOneWidget);
+      expect(
+        find.text(AppStrings.calendarAddReminderButtonText),
+        findsOneWidget,
+      );
+      expect(find.text(AppStrings.calendarEmptyRemindersText), findsOneWidget);
     });
 
     testWidgets('calendar starts on Sunday with Sunday as first column', (
       WidgetTester tester,
     ) async {
-      final CalendarBloc bloc = CalendarBloc();
-      bloc.emit(
+      final CalendarBloc bloc = createLoadedBloc(
         CalendarLoaded(
           selectedDate: DateTime(2026, 10, 2),
           focusedMonth: DateTime(2026, 10),
@@ -101,7 +112,7 @@ void main() {
             ),
           )
           .dx;
-      expect(oct4X, closeTo(sundayX, 1.0));
+      expect(oct4X, closeTo(sundayX, 1));
 
       final double oct3X = tester
           .getCenter(
@@ -111,19 +122,18 @@ void main() {
             ),
           )
           .dx;
-      expect(oct3X, closeTo(saturdayX, 1.0));
+      expect(oct3X, closeTo(saturdayX, 1));
     });
 
     testWidgets('calendar day cells maintain a 1:1 aspect ratio', (
       WidgetTester tester,
     ) async {
       tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
+      tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      final CalendarBloc bloc = CalendarBloc();
-      bloc.emit(
+      final CalendarBloc bloc = createLoadedBloc(
         CalendarLoaded(
           selectedDate: DateTime(2026, 10, 15),
           focusedMonth: DateTime(2026, 10),
@@ -151,8 +161,7 @@ void main() {
     testWidgets(
       'toggling year view switches header text immediately without text animation',
       (WidgetTester tester) async {
-        final CalendarBloc bloc = CalendarBloc();
-        bloc.emit(
+        final CalendarBloc bloc = createLoadedBloc(
           CalendarLoaded(
             selectedDate: DateTime(2026, 10, 2),
             focusedMonth: DateTime(2026, 10),
@@ -213,8 +222,7 @@ void main() {
           '4 days ago',
         );
 
-        final CalendarBloc bloc = CalendarBloc();
-        bloc.emit(
+        final CalendarBloc bloc = createLoadedBloc(
           CalendarLoaded(
             selectedDate: inThreeDays,
             focusedMonth: DateTime(inThreeDays.year, inThreeDays.month),
@@ -231,8 +239,7 @@ void main() {
     testWidgets(
       'slidable days container triggers month navigation on horizontal swipe',
       (WidgetTester tester) async {
-        final CalendarBloc bloc = CalendarBloc();
-        bloc.emit(
+        final CalendarBloc bloc = createLoadedBloc(
           CalendarLoaded(
             selectedDate: DateTime(2026, 10, 15),
             focusedMonth: DateTime(2026, 10),
@@ -267,8 +274,7 @@ void main() {
     testWidgets('navigation buttons slide month forwards and backwards', (
       WidgetTester tester,
     ) async {
-      final CalendarBloc bloc = CalendarBloc();
-      bloc.emit(
+      final CalendarBloc bloc = createLoadedBloc(
         CalendarLoaded(
           selectedDate: DateTime(2026, 10, 15),
           focusedMonth: DateTime(2026, 10),
@@ -278,11 +284,11 @@ void main() {
       await tester.pumpWidget(createWidget(bloc: bloc));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byTooltip('Next month'));
+      await tester.tap(find.byTooltip(AppStrings.nextMonthTooltip));
       await tester.pumpAndSettle();
       expect(find.text('Nov 2026'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Previous month'));
+      await tester.tap(find.byTooltip(AppStrings.previousMonthTooltip));
       await tester.pumpAndSettle();
       expect(find.text('Oct 2026'), findsOneWidget);
     });
@@ -292,9 +298,7 @@ void main() {
       (WidgetTester tester) async {
         final DateTime now = DateTime.now();
         final DateTime today = DateTime(now.year, now.month, now.day);
-        final CalendarBloc bloc = CalendarBloc();
-
-        bloc.emit(
+        final CalendarBloc bloc = createLoadedBloc(
           CalendarLoaded(
             selectedDate: today,
             focusedMonth: DateTime(today.year, today.month),
@@ -337,8 +341,7 @@ void main() {
     testWidgets('month and year header is clickable and toggles year view', (
       WidgetTester tester,
     ) async {
-      final CalendarBloc bloc = CalendarBloc();
-      bloc.emit(
+      final CalendarBloc bloc = createLoadedBloc(
         CalendarLoaded(
           selectedDate: DateTime(2026, 10, 2),
           focusedMonth: DateTime(2026, 10),
@@ -378,8 +381,7 @@ void main() {
       (WidgetTester tester) async {
         final DateTime now = DateTime.now();
         final DateTime pastDate = DateTime(2026, 3, 15);
-        final CalendarBloc bloc = CalendarBloc();
-        bloc.emit(
+        final CalendarBloc bloc = createLoadedBloc(
           CalendarLoaded(
             selectedDate: pastDate,
             focusedMonth: DateTime(2026, 3),
@@ -393,7 +395,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(CalendarYearView), findsOneWidget);
 
-        await tester.tap(find.text('Today'));
+        await tester.tap(find.text(AppStrings.todayLabel));
         await tester.pumpAndSettle();
 
         expect(find.byType(CalendarYearView), findsNothing);
@@ -408,9 +410,8 @@ void main() {
     testWidgets('switching year does not alter the selected date', (
       WidgetTester tester,
     ) async {
-      final CalendarBloc bloc = CalendarBloc();
       final DateTime selectedDate = DateTime(2026, 10, 15);
-      bloc.emit(
+      final CalendarBloc bloc = createLoadedBloc(
         CalendarLoaded(
           selectedDate: selectedDate,
           focusedMonth: DateTime(2026, 10),
@@ -441,8 +442,7 @@ void main() {
     testWidgets(
       'slidable year selection navigates years on swipe and redirects on month click',
       (WidgetTester tester) async {
-        final CalendarBloc bloc = CalendarBloc();
-        bloc.emit(
+        final CalendarBloc bloc = createLoadedBloc(
           CalendarLoaded(
             selectedDate: DateTime(2026, 10, 2),
             focusedMonth: DateTime(2026, 10),
@@ -470,11 +470,11 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('2026'), findsOneWidget);
 
-        await tester.tap(find.byTooltip('Previous year'));
+        await tester.tap(find.byTooltip(AppStrings.previousYearTooltip));
         await tester.pumpAndSettle();
         expect(find.text('2025'), findsOneWidget);
 
-        await tester.tap(find.byTooltip('Next year'));
+        await tester.tap(find.byTooltip(AppStrings.nextYearTooltip));
         await tester.pumpAndSettle();
         expect(find.text('2026'), findsOneWidget);
 
@@ -506,12 +506,11 @@ void main() {
       'year view is 2-column layout (6 rows × 2 columns) and readable on mobile',
       (WidgetTester tester) async {
         tester.view.physicalSize = const Size(360, 640);
-        tester.view.devicePixelRatio = 1.0;
+        tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
 
-        final CalendarBloc bloc = CalendarBloc();
-        bloc.emit(
+        final CalendarBloc bloc = createLoadedBloc(
           CalendarLoaded(
             selectedDate: DateTime(2026, 10, 2),
             focusedMonth: DateTime(2026, 10),
@@ -560,7 +559,7 @@ void main() {
         await tester.pumpWidget(createWidget(bloc: bloc));
         await tester.pumpAndSettle();
 
-        expect(find.text(Config.calendarEmptyRemindersText), findsNothing);
+        expect(find.text(AppStrings.calendarEmptyRemindersText), findsNothing);
         expect(find.text('Team Meeting'), findsOneWidget);
         expect(find.text('10:00 AM – 11:00 AM'), findsOneWidget);
         expect(find.text(AppStrings.completedStatusLabel), findsOneWidget);
@@ -592,7 +591,10 @@ void main() {
         bloc.add(const DeleteCalendarReminder('rem_1'));
         await tester.pumpAndSettle();
 
-        expect(find.text(Config.calendarEmptyRemindersText), findsOneWidget);
+        expect(
+          find.text(AppStrings.calendarEmptyRemindersText),
+          findsOneWidget,
+        );
         expect(find.text('Team Meeting'), findsNothing);
       },
     );
@@ -696,9 +698,8 @@ void main() {
     testWidgets(
       'clicking + Add Reminder in RemindersSection opens AddReminderPage with From and To auto-filled',
       (WidgetTester tester) async {
-        final CalendarBloc bloc = CalendarBloc();
         final DateTime selectedDate = DateTime(2026, 10, 15);
-        bloc.emit(
+        final CalendarBloc bloc = createLoadedBloc(
           CalendarLoaded(
             selectedDate: selectedDate,
             focusedMonth: DateTime(2026, 10),
@@ -708,41 +709,49 @@ void main() {
         await tester.pumpWidget(createWidget(bloc: bloc));
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text(Config.calendarAddReminderButtonText));
+        await tester.tap(find.text(AppStrings.calendarAddReminderButtonText));
         await tester.pumpAndSettle();
 
         expect(find.byType(AddReminderPage), findsOneWidget);
-        expect(find.text('New Reminder'), findsOneWidget);
+        expect(find.text(AppStrings.newReminderTitle), findsOneWidget);
         final double headerBottom = tester
-            .getBottomLeft(find.text('New Reminder'))
+            .getBottomLeft(find.text(AppStrings.newReminderTitle))
             .dy;
         final double titleTop = tester
-            .getTopLeft(find.byKey(const Key('reminder_title_field')))
+            .getTopLeft(find.byKey(const Key(AppStrings.reminderTitleFieldKey)))
             .dy;
         expect(titleTop - headerBottom, lessThan(60));
 
-        expect(find.byKey(const Key('from_datetime_button')), findsOneWidget);
-        expect(find.byKey(const Key('to_datetime_button')), findsOneWidget);
+        expect(
+          find.byKey(const Key(AppStrings.fromDateTimeButtonKey)),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key(AppStrings.toDateTimeButtonKey)),
+          findsOneWidget,
+        );
         expect(
           find.descendant(
-            of: find.byKey(const Key('from_datetime_button')),
+            of: find.byKey(const Key(AppStrings.fromDateTimeButtonKey)),
             matching: find.textContaining('Oct 15, 2026'),
           ),
           findsOneWidget,
         );
         expect(
           find.descendant(
-            of: find.byKey(const Key('to_datetime_button')),
+            of: find.byKey(const Key(AppStrings.toDateTimeButtonKey)),
             matching: find.textContaining('Oct 15, 2026'),
           ),
           findsOneWidget,
         );
 
         await tester.enterText(
-          find.byKey(const Key('reminder_title_field')),
+          find.byKey(const Key(AppStrings.reminderTitleFieldKey)),
           'Dentist Appointment',
         );
-        await tester.tap(find.byKey(const Key('submit_reminder_button')));
+        await tester.tap(
+          find.byKey(const Key(AppStrings.submitReminderButtonKey)),
+        );
         await tester.pumpAndSettle();
 
         expect(find.byType(AddReminderPage), findsNothing);
@@ -766,8 +775,7 @@ void main() {
     testWidgets(
       'tapping From opens unified DateTimePickerSheet and updates start datetime',
       (WidgetTester tester) async {
-        final CalendarBloc bloc = CalendarBloc();
-        bloc.emit(
+        final CalendarBloc bloc = createLoadedBloc(
           CalendarLoaded(
             selectedDate: DateTime(2026, 10, 15),
             focusedMonth: DateTime(2026, 10),
@@ -777,16 +785,18 @@ void main() {
         await tester.pumpWidget(createWidget(bloc: bloc));
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text(Config.calendarAddReminderButtonText));
+        await tester.tap(find.text(AppStrings.calendarAddReminderButtonText));
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byKey(const Key('from_datetime_button')));
+        await tester.tap(
+          find.byKey(const Key(AppStrings.fromDateTimeButtonKey)),
+        );
         await tester.pumpAndSettle();
 
         expect(find.byType(DateTimePickerSheet), findsOneWidget);
         expect(find.byType(CalendarDatePicker), findsOneWidget);
         expect(
-          find.byKey(const Key('datetime_picker_time_wheel')),
+          find.byKey(const Key(AppStrings.dateTimePickerTimeWheelKey)),
           findsOneWidget,
         );
         expect(find.byType(CupertinoPicker), findsNWidgets(3));
@@ -796,7 +806,9 @@ void main() {
             .getSize(find.byType(CalendarDatePicker))
             .width;
         final double timePickerWidth = tester
-            .getSize(find.byKey(const Key('datetime_picker_time_wheel')))
+            .getSize(
+              find.byKey(const Key(AppStrings.dateTimePickerTimeWheelKey)),
+            )
             .width;
         expect(timePickerWidth, closeTo(calendarWidth, 1));
 
@@ -808,20 +820,22 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byKey(const Key('datetime_picker_done_button')));
+        await tester.tap(
+          find.byKey(const Key(AppStrings.dateTimePickerDoneButtonKey)),
+        );
         await tester.pumpAndSettle();
 
         expect(find.byType(DateTimePickerSheet), findsNothing);
         expect(
           find.descendant(
-            of: find.byKey(const Key('from_datetime_button')),
+            of: find.byKey(const Key(AppStrings.fromDateTimeButtonKey)),
             matching: find.textContaining('Oct 18, 2026'),
           ),
           findsOneWidget,
         );
         expect(
           find.descendant(
-            of: find.byKey(const Key('to_datetime_button')),
+            of: find.byKey(const Key(AppStrings.toDateTimeButtonKey)),
             matching: find.textContaining('Oct 18, 2026'),
           ),
           findsOneWidget,
@@ -832,9 +846,8 @@ void main() {
     testWidgets(
       'all day toggle hides From/To datetimes and saves an all-day reminder',
       (WidgetTester tester) async {
-        final CalendarBloc bloc = CalendarBloc();
         final DateTime selectedDate = DateTime(2026, 10, 20);
-        bloc.emit(
+        final CalendarBloc bloc = createLoadedBloc(
           CalendarLoaded(
             selectedDate: selectedDate,
             focusedMonth: DateTime(2026, 10),
@@ -844,26 +857,46 @@ void main() {
         await tester.pumpWidget(createWidget(bloc: bloc));
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text(Config.calendarAddReminderButtonText));
+        await tester.tap(find.text(AppStrings.calendarAddReminderButtonText));
         await tester.pumpAndSettle();
 
-        expect(find.byKey(const Key('from_datetime_button')), findsOneWidget);
-        expect(find.byKey(const Key('to_datetime_button')), findsOneWidget);
-        expect(find.byKey(const Key('all_day_date_button')), findsNothing);
+        expect(
+          find.byKey(const Key(AppStrings.fromDateTimeButtonKey)),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key(AppStrings.toDateTimeButtonKey)),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key(AppStrings.allDayDateButtonKey)),
+          findsNothing,
+        );
 
-        await tester.tap(find.byKey(const Key('all_day_checkbox')));
+        await tester.tap(find.byKey(const Key(AppStrings.allDayCheckboxKey)));
         await tester.pumpAndSettle();
 
-        expect(find.byKey(const Key('from_datetime_button')), findsNothing);
-        expect(find.byKey(const Key('to_datetime_button')), findsNothing);
-        expect(find.byKey(const Key('all_day_date_button')), findsOneWidget);
+        expect(
+          find.byKey(const Key(AppStrings.fromDateTimeButtonKey)),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const Key(AppStrings.toDateTimeButtonKey)),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const Key(AppStrings.allDayDateButtonKey)),
+          findsOneWidget,
+        );
         expect(find.text('Tue, Oct 20, 2026'), findsOneWidget);
 
         await tester.enterText(
-          find.byKey(const Key('reminder_title_field')),
+          find.byKey(const Key(AppStrings.reminderTitleFieldKey)),
           'Company Holiday',
         );
-        await tester.tap(find.byKey(const Key('submit_reminder_button')));
+        await tester.tap(
+          find.byKey(const Key(AppStrings.submitReminderButtonKey)),
+        );
         await tester.pumpAndSettle();
 
         final CalendarLoaded state = bloc.state as CalendarLoaded;
@@ -871,16 +904,15 @@ void main() {
         expect(state.reminders.first.isAllDay, isTrue);
         expect(state.reminders.first.date, DateTime(2026, 10, 20));
         expect(find.text('Company Holiday'), findsOneWidget);
-        expect(find.text('All day'), findsOneWidget);
+        expect(find.text(AppStrings.allDayLabel), findsOneWidget);
       },
     );
 
     testWidgets(
       'Repeat and Reminder buttons open selection sheets and save custom alert',
       (WidgetTester tester) async {
-        final CalendarBloc bloc = CalendarBloc();
         final DateTime selectedDate = DateTime(2026, 10, 12);
-        bloc.emit(
+        final CalendarBloc bloc = createLoadedBloc(
           CalendarLoaded(
             selectedDate: selectedDate,
             focusedMonth: DateTime(2026, 10),
@@ -890,80 +922,91 @@ void main() {
         await tester.pumpWidget(createWidget(bloc: bloc));
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text(Config.calendarAddReminderButtonText));
+        await tester.tap(find.text(AppStrings.calendarAddReminderButtonText));
         await tester.pumpAndSettle();
 
         await tester.enterText(
-          find.byKey(const Key('reminder_title_field')),
+          find.byKey(const Key(AppStrings.reminderTitleFieldKey)),
           'Daily Standup',
         );
 
-        await tester.tap(find.byKey(const Key('repeat_button')));
+        await tester.tap(find.byKey(const Key(AppStrings.repeatButtonKey)));
         await tester.pumpAndSettle();
 
         expect(find.byType(RepeatPickerSheet), findsOneWidget);
-        expect(find.text('Daily'), findsOneWidget);
-        expect(find.text('Mon to Fri'), findsOneWidget);
-        expect(find.text('Weekly'), findsOneWidget);
-        expect(find.text('Monthly'), findsOneWidget);
-        expect(find.text('Yearly'), findsOneWidget);
+        expect(find.text(AppStrings.repeatDailyLabel), findsOneWidget);
+        expect(find.text(AppStrings.repeatWeekdaysLabel), findsOneWidget);
+        expect(find.text(AppStrings.repeatWeeklyLabel), findsOneWidget);
+        expect(find.text(AppStrings.repeatMonthlyLabel), findsOneWidget);
+        expect(find.text(AppStrings.repeatYearlyLabel), findsOneWidget);
 
-        await tester.tap(find.text('Mon to Fri'));
+        await tester.tap(find.text(AppStrings.repeatWeekdaysLabel));
         await tester.pumpAndSettle();
 
         expect(find.byType(RepeatPickerSheet), findsNothing);
         expect(
           find.descendant(
-            of: find.byKey(const Key('repeat_button')),
-            matching: find.text('Mon to Fri'),
+            of: find.byKey(const Key(AppStrings.repeatButtonKey)),
+            matching: find.text(AppStrings.repeatWeekdaysLabel),
           ),
           findsOneWidget,
         );
 
-        await tester.tap(find.byKey(const Key('reminder_alert_button')));
+        await tester.tap(
+          find.byKey(const Key(AppStrings.reminderAlertButtonKey)),
+        );
         await tester.pumpAndSettle();
 
         expect(find.byType(ReminderAlertPickerSheet), findsOneWidget);
         expect(find.text('5 minutes before'), findsOneWidget);
         expect(find.text('1 day before'), findsOneWidget);
         expect(find.text('1 month before'), findsOneWidget);
-        expect(find.byKey(const Key('custom_alert_option')), findsOneWidget);
+        expect(
+          find.byKey(const Key(AppStrings.customAlertOptionKey)),
+          findsOneWidget,
+        );
 
         await tester.ensureVisible(
-          find.byKey(const Key('custom_alert_option')),
+          find.byKey(const Key(AppStrings.customAlertOptionKey)),
         );
-        await tester.tap(find.byKey(const Key('custom_alert_option')));
+        await tester.tap(
+          find.byKey(const Key(AppStrings.customAlertOptionKey)),
+        );
         await tester.pumpAndSettle();
 
         await tester.ensureVisible(
-          find.byKey(const Key('custom_alert_value_field')),
+          find.byKey(const Key(AppStrings.customAlertValueFieldKey)),
         );
         await tester.enterText(
-          find.byKey(const Key('custom_alert_value_field')),
+          find.byKey(const Key(AppStrings.customAlertValueFieldKey)),
           '2',
         );
         await tester.pumpAndSettle();
 
-        await tester.ensureVisible(find.text('Months'));
-        await tester.tap(find.text('Months'));
+        await tester.ensureVisible(find.text(AppStrings.monthsHeading));
+        await tester.tap(find.text(AppStrings.monthsHeading));
         await tester.pumpAndSettle();
 
         await tester.ensureVisible(
-          find.byKey(const Key('apply_custom_alert_button')),
+          find.byKey(const Key(AppStrings.applyCustomAlertButtonKey)),
         );
-        await tester.tap(find.byKey(const Key('apply_custom_alert_button')));
+        await tester.tap(
+          find.byKey(const Key(AppStrings.applyCustomAlertButtonKey)),
+        );
         await tester.pumpAndSettle();
 
         expect(find.byType(ReminderAlertPickerSheet), findsNothing);
         expect(
           find.descendant(
-            of: find.byKey(const Key('reminder_alert_button')),
+            of: find.byKey(const Key(AppStrings.reminderAlertButtonKey)),
             matching: find.text('2 months before'),
           ),
           findsOneWidget,
         );
 
-        await tester.tap(find.byKey(const Key('submit_reminder_button')));
+        await tester.tap(
+          find.byKey(const Key(AppStrings.submitReminderButtonKey)),
+        );
         await tester.pumpAndSettle();
 
         final CalendarLoaded state = bloc.state as CalendarLoaded;
@@ -979,14 +1022,14 @@ void main() {
           ),
         );
         expect(find.text('Daily Standup'), findsOneWidget);
-        expect(find.text('Mon to Fri'), findsNothing);
+        expect(find.text(AppStrings.repeatWeekdaysLabel), findsNothing);
         expect(find.text('2 months before'), findsNothing);
 
         await tester.tap(find.text('Daily Standup'));
         await tester.pumpAndSettle();
 
         expect(find.byType(ReminderDetailDialog), findsOneWidget);
-        expect(find.text('Mon to Fri'), findsOneWidget);
+        expect(find.text(AppStrings.repeatWeekdaysLabel), findsOneWidget);
         expect(find.text('2 months before'), findsOneWidget);
       },
     );
@@ -994,8 +1037,7 @@ void main() {
     testWidgets('validates empty title and invalid custom alert offset', (
       WidgetTester tester,
     ) async {
-      final CalendarBloc bloc = CalendarBloc();
-      bloc.emit(
+      final CalendarBloc bloc = createLoadedBloc(
         CalendarLoaded(
           selectedDate: DateTime(2026, 10, 12),
           focusedMonth: DateTime(2026, 10),
@@ -1005,35 +1047,43 @@ void main() {
       await tester.pumpWidget(createWidget(bloc: bloc));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text(Config.calendarAddReminderButtonText));
+      await tester.tap(find.text(AppStrings.calendarAddReminderButtonText));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('reminder_alert_button')));
+      await tester.tap(
+        find.byKey(const Key(AppStrings.reminderAlertButtonKey)),
+      );
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byKey(const Key('custom_alert_option')));
-      await tester.tap(find.byKey(const Key('custom_alert_option')));
+      await tester.ensureVisible(
+        find.byKey(const Key(AppStrings.customAlertOptionKey)),
+      );
+      await tester.tap(find.byKey(const Key(AppStrings.customAlertOptionKey)));
       await tester.pumpAndSettle();
       await tester.enterText(
-        find.byKey(const Key('custom_alert_value_field')),
+        find.byKey(const Key(AppStrings.customAlertValueFieldKey)),
         '0',
       );
       await tester.pumpAndSettle();
       await tester.ensureVisible(
-        find.byKey(const Key('apply_custom_alert_button')),
+        find.byKey(const Key(AppStrings.applyCustomAlertButtonKey)),
       );
-      await tester.tap(find.byKey(const Key('apply_custom_alert_button')));
+      await tester.tap(
+        find.byKey(const Key(AppStrings.applyCustomAlertButtonKey)),
+      );
       await tester.pumpAndSettle();
 
-      expect(find.text('Enter a value of 1 or more'), findsOneWidget);
+      expect(find.text(AppStrings.customAlertMinError), findsOneWidget);
       expect(find.byType(ReminderAlertPickerSheet), findsOneWidget);
 
       Navigator.of(tester.element(find.byType(ReminderAlertPickerSheet))).pop();
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('submit_reminder_button')));
+      await tester.tap(
+        find.byKey(const Key(AppStrings.submitReminderButtonKey)),
+      );
       await tester.pumpAndSettle();
 
-      expect(find.text('Please enter a title'), findsOneWidget);
+      expect(find.text(AppStrings.reminderTitleRequiredError), findsOneWidget);
       expect(find.byType(AddReminderPage), findsOneWidget);
       expect((bloc.state as CalendarLoaded).reminders, isEmpty);
     });
@@ -1041,8 +1091,7 @@ void main() {
     testWidgets(
       'navigates via GoRouter to /calendar/reminder/new with selected date query param',
       (WidgetTester tester) async {
-        final CalendarBloc bloc = CalendarBloc();
-        bloc.emit(
+        final CalendarBloc bloc = createLoadedBloc(
           CalendarLoaded(
             selectedDate: DateTime(2026, 11, 5),
             focusedMonth: DateTime(2026, 11),
@@ -1050,17 +1099,21 @@ void main() {
         );
 
         final GoRouter router = GoRouter(
-          initialLocation: '/calendar',
+          initialLocation: AppRoutes.calendar,
           routes: <RouteBase>[
             GoRoute(
-              path: '/calendar',
+              path: AppRoutes.calendar,
               builder: (BuildContext context, GoRouterState state) =>
-                  CalendarPageContentForTest(bloc: bloc),
+                  BlocProvider<CalendarBloc>.value(
+                    value: bloc,
+                    child: const CalendarPage(),
+                  ),
               routes: <RouteBase>[
                 GoRoute(
-                  path: 'reminder/new',
+                  path: AppRoutes.calendarReminderNewRelative,
                   builder: (BuildContext context, GoRouterState state) {
-                    final String? dateParam = state.uri.queryParameters['date'];
+                    final String? dateParam =
+                        state.uri.queryParameters[AppRoutes.dateQueryParam];
                     final DateTime initialDate =
                         (dateParam != null
                             ? DateTime.tryParse(dateParam)
@@ -1073,27 +1126,30 @@ void main() {
             ),
           ],
         );
+        addTearDown(router.dispose);
 
         await tester.pumpWidget(MaterialApp.router(routerConfig: router));
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text(Config.calendarAddReminderButtonText));
+        await tester.tap(find.text(AppStrings.calendarAddReminderButtonText));
         await tester.pumpAndSettle();
 
         expect(find.byType(AddReminderPage), findsOneWidget);
         expect(
           find.descendant(
-            of: find.byKey(const Key('from_datetime_button')),
+            of: find.byKey(const Key(AppStrings.fromDateTimeButtonKey)),
             matching: find.textContaining('Nov 5, 2026'),
           ),
           findsOneWidget,
         );
 
         await tester.enterText(
-          find.byKey(const Key('reminder_title_field')),
+          find.byKey(const Key(AppStrings.reminderTitleFieldKey)),
           'Routed Reminder',
         );
-        await tester.tap(find.byKey(const Key('submit_reminder_button')));
+        await tester.tap(
+          find.byKey(const Key(AppStrings.submitReminderButtonKey)),
+        );
         await tester.pumpAndSettle();
 
         expect(find.byType(AddReminderPage), findsNothing);
@@ -1107,8 +1163,7 @@ void main() {
     testWidgets(
       'selecting a folder from Calendar sidebar navigates to home without popping the last GoRouter page',
       (WidgetTester tester) async {
-        final CalendarBloc calendarBloc = CalendarBloc();
-        calendarBloc.emit(
+        final CalendarBloc calendarBloc = createLoadedBloc(
           CalendarLoaded(
             selectedDate: DateTime(2026, 11, 5),
             focusedMonth: DateTime(2026, 11),
@@ -1139,28 +1194,32 @@ void main() {
           ], totalNoteCount: 2),
         );
         addTearDown(foldersBloc.close);
-        addTearDown(calendarBloc.close);
 
         String? landedFolderId;
         final GoRouter router = GoRouter(
-          initialLocation: '/calendar',
+          initialLocation: AppRoutes.calendar,
           routes: <RouteBase>[
             GoRoute(
-              path: '/',
+              path: AppRoutes.home,
               builder: (BuildContext context, GoRouterState state) {
-                landedFolderId = state.uri.queryParameters['folder'];
+                landedFolderId =
+                    state.uri.queryParameters[AppRoutes.folderQueryParam];
                 return Scaffold(
                   body: Text('Home folder: ${landedFolderId ?? 'all'}'),
                 );
               },
             ),
             GoRoute(
-              path: '/calendar',
+              path: AppRoutes.calendar,
               builder: (BuildContext context, GoRouterState state) =>
-                  CalendarPageContentForTest(bloc: calendarBloc),
+                  BlocProvider<CalendarBloc>.value(
+                    value: calendarBloc,
+                    child: const CalendarPage(),
+                  ),
             ),
           ],
         );
+        addTearDown(router.dispose);
 
         await tester.pumpWidget(
           BlocProvider<FoldersBloc>.value(
@@ -1170,7 +1229,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byTooltip('Sidebar'));
+        await tester.tap(find.byTooltip(AppStrings.sidebarTooltip));
         await tester.pumpAndSettle();
         expect(find.text('Work'), findsOneWidget);
 
@@ -1181,13 +1240,13 @@ void main() {
         expect(landedFolderId, 'folder-1');
         expect(find.text('Home folder: folder-1'), findsOneWidget);
 
-        router.go('/calendar');
+        router.go(AppRoutes.calendar);
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byTooltip('Sidebar'));
+        await tester.tap(find.byTooltip(AppStrings.sidebarTooltip));
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('All'));
+        await tester.tap(find.text(AppStrings.allFoldersLabel));
         await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull);
@@ -1272,7 +1331,7 @@ void main() {
         await tester.pumpWidget(createWidget(bloc: bloc));
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text(Config.calendarAddReminderButtonText));
+        await tester.tap(find.text(AppStrings.calendarAddReminderButtonText));
         await tester.pumpAndSettle();
 
         expect(
@@ -1430,24 +1489,3 @@ class _FakeReminderNotificationService implements ReminderNotificationService {
 class _FakeFolderRepository extends Fake implements FolderRepository {}
 
 class _FakeNoteRepository extends Fake implements NoteRepository {}
-
-class CalendarPageContentForTest extends StatelessWidget {
-  final CalendarBloc bloc;
-
-  const CalendarPageContentForTest({super.key, required this.bloc});
-
-  @override
-  Widget build(BuildContext context) {
-    return BlocProvider<CalendarBloc>.value(
-      value: bloc,
-      child: BlocBuilder<CalendarBloc, CalendarState>(
-        builder: (BuildContext context, CalendarState state) {
-          if (state is CalendarLoaded) {
-            return CalendarLayout(state: state);
-          }
-          return const SizedBox();
-        },
-      ),
-    );
-  }
-}

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:keysi_notes/core/extensions/bloc.dart';
 
 class BlocLayout<B extends StateStreamableSource<S>, S>
     extends StatelessWidget {
@@ -20,28 +21,19 @@ class BlocLayout<B extends StateStreamableSource<S>, S>
     this.reuseExisting = false,
   });
 
-  Widget _buildChild() {
-    if (listener == null) {
-      return BlocBuilder<B, S>(buildWhen: buildWhen, builder: builder);
-    }
-
-    return BlocConsumer<B, S>(
-      listenWhen: listenWhen,
-      listener: listener!,
-      buildWhen: buildWhen,
-      builder: builder,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final Widget content = _buildChild();
+    final Widget content = listener == null
+        ? BlocBuilder<B, S>(buildWhen: buildWhen, builder: builder)
+        : BlocConsumer<B, S>(
+            listenWhen: listenWhen,
+            listener: listener!,
+            buildWhen: buildWhen,
+            builder: builder,
+          );
 
-    if (reuseExisting) {
-      try {
-        context.read<B>();
-        return content;
-      } catch (_) {}
+    if (reuseExisting && context.readOrNull<B>() != null) {
+      return content;
     }
 
     return BlocProvider<B>(create: create, child: content);

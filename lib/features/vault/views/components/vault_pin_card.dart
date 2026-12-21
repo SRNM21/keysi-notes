@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:keysi_notes/core/config/app_dimensions.dart';
 import 'package:keysi_notes/core/config/app_strings.dart';
-import 'package:keysi_notes/core/config/security_config.dart';
 import 'package:keysi_notes/core/extensions/theme.dart';
 import 'package:keysi_notes/core/style/app_style.dart';
-import 'package:keysi_notes/features/shared/views/components/error_banner.dart';
 import 'package:keysi_notes/features/shared/views/components/keysi_cards.dart';
-import 'package:keysi_notes/features/shared/views/components/numeric_keypad.dart';
-import 'package:keysi_notes/features/shared/views/components/pin_input.dart';
+import 'package:keysi_notes/features/shared/views/components/pin_entry_section.dart';
 import 'package:keysi_notes/features/shared/views/components/shake_widget.dart';
 import 'package:keysi_notes/features/shared/views/components/status_icon_circle.dart';
 import 'package:keysi_notes/features/vault/bloc/vault_bloc.dart';
@@ -74,37 +71,12 @@ class VaultPinCard extends StatelessWidget {
             style: context.textTheme.bodySmall,
           ),
           const SizedBox(height: AppStyle.s5),
-          ShakeWidget(
-            key: shakeKey,
-            child: PinInput(
-              length: SecurityConfig.pinLength,
-              enteredDigits: state.enteredPin.length,
-            ),
-          ),
-          AnimatedSize(
-            duration: AppDimensions.shortAnimationDuration,
-            curve: AppDimensions.defaultAnimationCurve,
-            child: state is VaultUnlockAttempt
-                ? const Padding(
-                    padding: EdgeInsets.only(top: AppStyle.s4),
-                    child: SizedBox(
-                      width: AppDimensions.loadingIndicatorSmallSize,
-                      height: AppDimensions.loadingIndicatorSmallSize,
-                      child: CircularProgressIndicator(
-                        strokeWidth: AppDimensions.loadingIndicatorStrokeWidth,
-                      ),
-                    ),
-                  )
-                : displayMessage != null
-                ? Padding(
-                    padding: const EdgeInsets.only(top: AppStyle.s4),
-                    child: ErrorBanner(message: displayMessage),
-                  )
-                : const SizedBox.shrink(),
-          ),
-          const SizedBox(height: AppStyle.s5),
-          NumericKeypad(
-            enabled: state.isKeypadEnabled,
+          PinEntrySection(
+            enteredDigits: state.enteredPin.length,
+            shakeKey: shakeKey,
+            isBusy: state is VaultUnlockAttempt,
+            message: displayMessage,
+            isKeypadEnabled: state.isKeypadEnabled,
             onDigitPressed: onDigitPressed,
             onClear: onClear,
             onBackspace: onBackspace,

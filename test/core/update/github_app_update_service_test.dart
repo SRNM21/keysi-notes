@@ -10,6 +10,7 @@ import 'package:keysi_notes/core/contracts/app_info_service.dart';
 import 'package:keysi_notes/core/contracts/app_update_service.dart';
 import 'package:keysi_notes/core/update/app_update_installer.dart';
 import 'package:keysi_notes/core/update/github_app_update_service.dart';
+import 'package:keysi_notes/core/utils/hex_utils.dart';
 import 'package:path/path.dart' as p;
 
 class _FakeAppInfoService implements AppInfoService {
@@ -51,15 +52,7 @@ class _FakeAppUpdateInstaller implements AppUpdateInstaller {
 
 Future<String> _sha256Hex(List<int> bytes) async {
   final Hash hash = await Sha256().hash(bytes);
-  final StringBuffer buffer = StringBuffer();
-  for (final int byte in hash.bytes) {
-    buffer.write(
-      byte
-          .toRadixString(SecurityConfig.hexRadix)
-          .padLeft(SecurityConfig.hexBytePadWidth, SecurityConfig.hexPadChar),
-    );
-  }
-  return buffer.toString();
+  return HexUtils.encode(hash.bytes);
 }
 
 List<int> _fakeApkBytes(int bodyLength) {
@@ -72,6 +65,7 @@ List<int> _fakeApkBytes(int bodyLength) {
 void main() {
   group('GitHubAppUpdateService', () {
     late HttpServer server;
+    late StreamSubscription<HttpRequest> serverSubscription;
     late Directory tempDir;
     late _FakeAppInfoService appInfoService;
     late _FakeAppUpdateInstaller installer;
@@ -89,12 +83,13 @@ void main() {
       };
 
       server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-      server.listen((HttpRequest request) async {
+      serverSubscription = server.listen((HttpRequest request) async {
         await requestHandler(request);
       });
     });
 
     tearDown(() async {
+      await serverSubscription.cancel();
       await server.close(force: true);
       if (tempDir.existsSync()) {
         await tempDir.delete(recursive: true);

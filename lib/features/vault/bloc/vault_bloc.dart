@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:keysi_notes/core/config/config.dart';
+import 'package:keysi_notes/core/config/app_dimensions.dart';
+import 'package:keysi_notes/core/config/app_strings.dart';
+import 'package:keysi_notes/core/config/security_config.dart';
 import 'package:keysi_notes/core/contracts/app_setting_repository.dart';
 import 'package:keysi_notes/core/contracts/note_repository.dart';
 import 'package:keysi_notes/features/notes/domain/entities/note.dart';
@@ -13,7 +15,7 @@ import 'package:keysi_notes/features/notes/domain/usecases/pin_notes.dart';
 import 'package:keysi_notes/features/notes/domain/usecases/unhide_notes.dart';
 import 'package:keysi_notes/features/shared/utils/note_utils.dart';
 import 'package:keysi_notes/features/shared/utils/selection_utils.dart';
-import 'package:keysi_notes/features/vault/domain/entities/vault_attempt_record.dart';
+import 'package:keysi_notes/features/shared/utils/vault_pin_verifier.dart';
 
 part 'vault_event.dart';
 part 'vault_state.dart';
@@ -23,12 +25,14 @@ class VaultBloc extends Bloc<VaultEvent, VaultState> {
     required AppSettingRepository appSettingRepository,
     required NoteRepository noteRepository,
     DateTime Function()? clock,
-  }) : _appSettingRepository = appSettingRepository,
+  }) : _pinVerifier = VaultPinVerifier(
+         appSettingRepository: appSettingRepository,
+         clock: clock,
+       ),
        _getPrivateNotes = GetPrivateNotes(noteRepository),
        _deleteNotes = DeleteNotes(noteRepository),
        _pinNotes = PinNotes(noteRepository),
        _unhideNotes = UnhideNotes(noteRepository),
-       _clock = clock ?? DateTime.now,
        super(const VaultInitial()) {
     on<EnterVaultPinDigit>(_onEnterPinDigit);
     on<BackspaceVaultPin>(_onBackspacePin);
@@ -49,66 +53,40 @@ class VaultBloc extends Bloc<VaultEvent, VaultState> {
     add(const _InitializeVaultSession());
   }
 
-  static const int maxAttempts = Config.maxPinAttempts;
-  static const int lockoutDurationSeconds = Config.pinLockoutDurationSeconds;
+  static const int maxAttempts = SecurityConfig.maxPinAttempts;
 
-  final AppSettingRepository _appSettingRepository;
+  final VaultPinVerifier _pinVerifier;
   final GetPrivateNotes _getPrivateNotes;
   final DeleteNotes _deleteNotes;
   final PinNotes _pinNotes;
   final UnhideNotes _unhideNotes;
-  final DateTime Function() _clock;
 
   String _enteredPin = '';
-  int _failedAttempts = 0;
   int _errorSequence = 0;
   int _publicSyncVersion = 0;
   bool _isUnlocked = false;
   bool _isVerifying = false;
 
-  DateTime? _windowStartedAt;
-  DateTime? _lockoutEndsAt;
   Timer? _lockoutTimer;
   final Completer<void> _sessionInitCompleter = Completer<void>();
-
-  String? get _idleLockedMessage {
-    if (_failedAttempts <= 0) {
-      return null;
-    }
-
-    final int remaining = (maxAttempts - _failedAttempts).clamp(1, maxAttempts);
-    return AppStrings.attemptsRemainingOnlyMessage(remaining);
-  }
 
   Future<void> _onInitializeSession(
     _InitializeVaultSession event,
     Emitter<VaultState> emit,
   ) async {
     try {
-      await _appSettingRepository.warmCache();
-      final VaultAttemptRecord stored = await _appSettingRepository
-          .getVaultAttemptRecord();
-      final DateTime now = _clock();
-      final VaultAttemptRecord normalized = stored.normalize(now);
-
-      if (normalized != stored) {
-        await _appSettingRepository.saveVaultAttemptRecord(normalized);
-      }
+      final VaultPinLockStatus status = await _pinVerifier.loadStatus();
 
       if (isClosed || emit.isDone || _isUnlocked) return;
 
-      _failedAttempts = normalized.failedAttempts;
-      _windowStartedAt = normalized.windowStartedAt;
-      _lockoutEndsAt = normalized.lockoutEndsAt;
-
-      if (_isLockedOut) {
+      if (status.isLockedOut) {
         _startLockoutTimer();
         emit(_currentTimeoutState());
         return;
       }
 
-      if (_failedAttempts > 0) {
-        emit(VaultLocked(enteredPin: _enteredPin, message: _idleLockedMessage));
+      if (status.idleMessage != null) {
+        emit(VaultLocked(enteredPin: _enteredPin, message: status.idleMessage));
         return;
       }
 
@@ -133,19 +111,19 @@ class VaultBloc extends Bloc<VaultEvent, VaultState> {
     Emitter<VaultState> emit,
   ) async {
     await _ensureSessionInitialized();
-    await _refreshExpiredAttemptWindow();
+    await _pinVerifier.refreshExpiredWindow();
 
-    if (_isLockedOut || _isVerifying || _isUnlocked) {
+    if (_pinVerifier.isLockedOut || _isVerifying || _isUnlocked) {
       return;
     }
 
-    if (_enteredPin.length >= Config.pinLength) {
+    if (_enteredPin.length >= SecurityConfig.pinLength) {
       return;
     }
 
     _enteredPin += event.digit;
 
-    if (_enteredPin.length < Config.pinLength) {
+    if (_enteredPin.length < SecurityConfig.pinLength) {
       emit(VaultLocked(enteredPin: _enteredPin));
       return;
     }
@@ -155,7 +133,10 @@ class VaultBloc extends Bloc<VaultEvent, VaultState> {
   }
 
   void _onBackspacePin(BackspaceVaultPin event, Emitter<VaultState> emit) {
-    if (_isLockedOut || _isVerifying || _isUnlocked || _enteredPin.isEmpty) {
+    if (_pinVerifier.isLockedOut ||
+        _isVerifying ||
+        _isUnlocked ||
+        _enteredPin.isEmpty) {
       return;
     }
 
@@ -163,18 +144,18 @@ class VaultBloc extends Bloc<VaultEvent, VaultState> {
     emit(
       VaultLocked(
         enteredPin: _enteredPin,
-        message: _enteredPin.isEmpty ? _idleLockedMessage : null,
+        message: _enteredPin.isEmpty ? _pinVerifier.idleMessage : null,
       ),
     );
   }
 
   void _onClearPin(ClearVaultPin event, Emitter<VaultState> emit) {
-    if (_isLockedOut || _isVerifying || _isUnlocked) {
+    if (_pinVerifier.isLockedOut || _isVerifying || _isUnlocked) {
       return;
     }
 
     _enteredPin = '';
-    emit(VaultLocked(message: _idleLockedMessage));
+    emit(VaultLocked(message: _pinVerifier.idleMessage));
   }
 
   Future<void> _onAttemptVaultUnlock(
@@ -184,10 +165,10 @@ class VaultBloc extends Bloc<VaultEvent, VaultState> {
 
   Future<void> _verifyPin(String pin, Emitter<VaultState> emit) async {
     await _ensureSessionInitialized();
-    await _refreshExpiredAttemptWindow();
+    await _pinVerifier.refreshExpiredWindow();
 
-    if (_isLockedOut || _isVerifying) {
-      if (_isLockedOut) {
+    if (_pinVerifier.isLockedOut || _isVerifying) {
+      if (_pinVerifier.isLockedOut) {
         emit(_currentTimeoutState());
       }
       return;
@@ -202,52 +183,62 @@ class VaultBloc extends Bloc<VaultEvent, VaultState> {
     emit(VaultUnlockAttempt(enteredPin: pin));
 
     try {
-      final bool isValid = await _appSettingRepository.verifyPin(pin);
-
-      if (isValid) {
-        await _resetAttemptsOnUnlock();
-
-        if (isClosed || emit.isDone) return;
-
-        final List<Note> notes = NoteUtils.sort(await _getPrivateNotes());
-
-        if (isClosed || emit.isDone) return;
-
-        emit(
-          VaultUnlocked(notes: notes, publicSyncVersion: _publicSyncVersion),
-        );
-        return;
-      }
-
+      final PinVerificationOutcome outcome = await _pinVerifier.verify(pin);
       if (isClosed || emit.isDone) return;
 
-      final DateTime now = _clock();
-      _enteredPin = '';
-      _windowStartedAt ??= now;
-      _failedAttempts++;
+      switch (outcome) {
+        case PinVerificationSuccess():
+          _lockoutTimer?.cancel();
+          _lockoutTimer = null;
+          _enteredPin = '';
+          _isUnlocked = true;
 
-      if (_failedAttempts >= maxAttempts) {
-        _startLockout(now);
-        await _persistAttemptRecord();
-        if (isClosed || emit.isDone) return;
+          final List<Note> notes = NoteUtils.sort(await _getPrivateNotes());
+          if (isClosed || emit.isDone) return;
 
-        emit(_currentTimeoutState(shouldShake: true));
-        return;
+          emit(
+            VaultUnlocked(notes: notes, publicSyncVersion: _publicSyncVersion),
+          );
+        case PinVerificationLockedOut(
+          :final int secondsRemaining,
+          :final bool shouldShake,
+        ):
+          _enteredPin = '';
+          _startLockoutTimer();
+          emit(
+            VaultTimeout(
+              secondsRemaining: secondsRemaining,
+              message: AppStrings.timeoutMessage,
+              shouldShake: shouldShake,
+            ),
+          );
+        case PinVerificationInvalid(
+          :final String message,
+          :final int attemptsRemaining,
+        ):
+          _enteredPin = '';
+          _errorSequence++;
+          emit(
+            VaultError(
+              message: message,
+              attemptsRemaining: attemptsRemaining,
+              errorSequence: _errorSequence,
+            ),
+          );
+        case PinVerificationFailure(
+          :final String message,
+          :final int attemptsRemaining,
+        ):
+          _enteredPin = '';
+          _errorSequence++;
+          emit(
+            VaultError(
+              message: message,
+              attemptsRemaining: attemptsRemaining,
+              errorSequence: _errorSequence,
+            ),
+          );
       }
-
-      await _persistAttemptRecord();
-      if (isClosed || emit.isDone) return;
-
-      final int remaining = maxAttempts - _failedAttempts;
-      _errorSequence++;
-
-      emit(
-        VaultError(
-          message: AppStrings.attemptsRemainingMessage(remaining),
-          attemptsRemaining: remaining,
-          errorSequence: _errorSequence,
-        ),
-      );
     } catch (_) {
       _enteredPin = '';
       if (isClosed || emit.isDone) return;
@@ -256,10 +247,7 @@ class VaultBloc extends Bloc<VaultEvent, VaultState> {
       emit(
         VaultError(
           message: AppStrings.verifyPinErrorMessage,
-          attemptsRemaining: (maxAttempts - _failedAttempts).clamp(
-            0,
-            maxAttempts,
-          ),
+          attemptsRemaining: _pinVerifier.remainingAttempts,
           errorSequence: _errorSequence,
         ),
       );
@@ -268,23 +256,12 @@ class VaultBloc extends Bloc<VaultEvent, VaultState> {
     }
   }
 
-  Future<void> _resetAttemptsOnUnlock() async {
-    _lockoutTimer?.cancel();
-    _lockoutTimer = null;
-    _enteredPin = '';
-    _failedAttempts = 0;
-    _windowStartedAt = null;
-    _lockoutEndsAt = null;
-    _isUnlocked = true;
-    await _appSettingRepository.clearVaultAttemptRecord();
-  }
-
   Future<void> _onLoadHiddenNotes(
     LoadHiddenNotes event,
     Emitter<VaultState> emit,
   ) async {
     if (!_isUnlocked) {
-      emit(VaultLocked(message: _idleLockedMessage));
+      emit(VaultLocked(message: _pinVerifier.idleMessage));
       return;
     }
 
@@ -433,51 +410,13 @@ class VaultBloc extends Bloc<VaultEvent, VaultState> {
     _isUnlocked = false;
     _isVerifying = false;
 
-    if (_isLockedOut) {
+    if (_pinVerifier.isLockedOut) {
       _startLockoutTimer();
       emit(_currentTimeoutState());
       return;
     }
 
-    emit(VaultLocked(message: _idleLockedMessage));
-  }
-
-  bool get _isLockedOut {
-    final DateTime? endsAt = _lockoutEndsAt;
-    return endsAt != null && _clock().isBefore(endsAt);
-  }
-
-  Future<void> _refreshExpiredAttemptWindow() async {
-    final VaultAttemptRecord current = VaultAttemptRecord(
-      failedAttempts: _failedAttempts,
-      windowStartedAt: _windowStartedAt,
-      lockoutEndsAt: _lockoutEndsAt,
-    );
-    final VaultAttemptRecord normalized = current.normalize(_clock());
-
-    if (normalized == current) {
-      return;
-    }
-
-    _failedAttempts = normalized.failedAttempts;
-    _windowStartedAt = normalized.windowStartedAt;
-    _lockoutEndsAt = normalized.lockoutEndsAt;
-    await _appSettingRepository.saveVaultAttemptRecord(normalized);
-  }
-
-  Future<void> _persistAttemptRecord() {
-    return _appSettingRepository.saveVaultAttemptRecord(
-      VaultAttemptRecord(
-        failedAttempts: _failedAttempts,
-        windowStartedAt: _windowStartedAt,
-        lockoutEndsAt: _lockoutEndsAt,
-      ),
-    );
-  }
-
-  void _startLockout(DateTime now) {
-    _lockoutEndsAt = now.add(const Duration(seconds: lockoutDurationSeconds));
-    _startLockoutTimer();
+    emit(VaultLocked(message: _pinVerifier.idleMessage));
   }
 
   void _startLockoutTimer() {
@@ -489,17 +428,8 @@ class VaultBloc extends Bloc<VaultEvent, VaultState> {
   }
 
   VaultTimeout _currentTimeoutState({bool shouldShake = false}) {
-    final DateTime? endsAt = _lockoutEndsAt;
-
-    final int remaining = endsAt == null
-        ? 0
-        : (endsAt.difference(_clock()).inMilliseconds /
-                  Duration.millisecondsPerSecond)
-              .ceil()
-              .clamp(0, lockoutDurationSeconds);
-
     return VaultTimeout(
-      secondsRemaining: remaining,
+      secondsRemaining: _pinVerifier.lockoutSecondsRemaining,
       message: AppStrings.timeoutMessage,
       shouldShake: shouldShake,
     );
@@ -509,16 +439,12 @@ class VaultBloc extends Bloc<VaultEvent, VaultState> {
     _VaultLockoutTick event,
     Emitter<VaultState> emit,
   ) async {
-    if (!_isLockedOut) {
+    final bool cleared = await _pinVerifier.clearIfLockoutExpired();
+    if (isClosed || emit.isDone) return;
+
+    if (cleared) {
       _lockoutTimer?.cancel();
       _lockoutTimer = null;
-      _lockoutEndsAt = null;
-      _windowStartedAt = null;
-      _failedAttempts = 0;
-
-      await _appSettingRepository.clearVaultAttemptRecord();
-      if (isClosed || emit.isDone) return;
-
       emit(const VaultLocked());
       return;
     }

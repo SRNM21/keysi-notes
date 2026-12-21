@@ -61,6 +61,15 @@ void main() {
         expect(dark.onError, AppColors.darkBerryInk);
         expect(dark.tertiary, AppColors.darkBlushRose);
         expect(dark.outline, AppColors.darkPlumBorder);
+
+        expect(
+          _contrastRatio(light.onSurface, AppColors.editorHighlightLight),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          _contrastRatio(dark.onSurface, AppColors.editorHighlightDark),
+          greaterThanOrEqualTo(4.5),
+        );
       },
     );
 
@@ -258,9 +267,12 @@ void main() {
                       ),
                       KeysiButton(
                         onPressed: () {
-                          KeysiDialog.showBottom(
+                          KeysiDialog.showModalSheet<void>(
                             context: context,
-                            child: const Text('Sheet Body'),
+                            builder: (_) => const Padding(
+                              padding: EdgeInsets.all(AppStyle.s5),
+                              child: Text('Sheet Body'),
+                            ),
                           );
                         },
                         child: const Text('Open Sheet'),
@@ -309,7 +321,7 @@ void main() {
         final Text titleWidget = tester.widget<Text>(find.text('My Page'));
         expect(titleWidget.style?.color, AppColors.strawberryPink);
 
-        await tester.tap(find.byTooltip('Back'));
+        await tester.tap(find.byTooltip(AppStrings.backTooltip));
         await tester.pump();
         expect(backTapped, isTrue);
       },
@@ -333,7 +345,7 @@ void main() {
                   KeysiButton(
                     variant: KButtonVariant.destructive,
                     onPressed: () {},
-                    child: const Text('Delete'),
+                    child: const Text(AppStrings.deleteAction),
                   ),
                 ],
               ),
@@ -391,12 +403,12 @@ void main() {
                     actions: <SelectionAction>[
                       SelectionAction(
                         icon: LucideIcons.trash2600,
-                        label: 'Delete',
+                        label: AppStrings.deleteAction,
                         onPressed: () {},
                       ),
                       SelectionAction(
                         icon: LucideIcons.pin600,
-                        label: 'Pin',
+                        label: AppStrings.pinAction,
                         onPressed: () {},
                       ),
                     ],
@@ -408,10 +420,10 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('3 selected'), findsOneWidget);
-        expect(find.text('No notes yet'), findsOneWidget);
-        expect(find.text('Delete'), findsOneWidget);
-        expect(find.text('Pin'), findsOneWidget);
+        expect(find.text(AppStrings.selectedCountLabel(3)), findsOneWidget);
+        expect(find.text(AppStrings.emptyNotesTitle), findsOneWidget);
+        expect(find.text(AppStrings.deleteAction), findsOneWidget);
+        expect(find.text(AppStrings.pinAction), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );
@@ -438,7 +450,7 @@ void main() {
 
         final TextButton clrButton = tester.widget<TextButton>(
           find.ancestor(
-            of: find.text('CLR'),
+            of: find.text(AppStrings.keypadClearKey),
             matching: find.byType(TextButton),
           ),
         );
@@ -453,7 +465,7 @@ void main() {
         expect(clrForeground, isNot(equals(clrBackground)));
 
         await tester.tap(find.text('5'));
-        await tester.tap(find.text('CLR'));
+        await tester.tap(find.text(AppStrings.keypadClearKey));
         await tester.tap(find.byIcon(LucideIcons.delete600));
         await tester.pump();
 
@@ -482,7 +494,7 @@ void main() {
                     KeysiButton(
                       variant: KButtonVariant.destructive,
                       onPressed: () {},
-                      child: const Text('Delete'),
+                      child: const Text(AppStrings.deleteAction),
                     ),
                     NumericKeypad(
                       onDigitPressed: (_) {},
@@ -529,7 +541,7 @@ void main() {
 
         final TextButton destructiveButton = tester.widget<TextButton>(
           find.ancestor(
-            of: find.text('Delete'),
+            of: find.text(AppStrings.deleteAction),
             matching: find.byType(TextButton),
           ),
         );
@@ -549,7 +561,7 @@ void main() {
 
         final TextButton clrButton = tester.widget<TextButton>(
           find.ancestor(
-            of: find.text('CLR'),
+            of: find.text(AppStrings.keypadClearKey),
             matching: find.byType(TextButton),
           ),
         );
@@ -788,13 +800,13 @@ void main() {
                     actions: <SelectionAction>[
                       SelectionAction(
                         icon: LucideIcons.trash2600,
-                        label: 'Delete',
+                        label: AppStrings.deleteAction,
                         variant: KButtonVariant.destructiveGhost,
                         onPressed: () {},
                       ),
                       SelectionAction(
                         icon: LucideIcons.pin600,
-                        label: 'Pin',
+                        label: AppStrings.pinAction,
                         onPressed: () {},
                       ),
                     ],
@@ -806,8 +818,12 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        final Text deleteText = tester.widget<Text>(find.text('Delete'));
-        final Text pinText = tester.widget<Text>(find.text('Pin'));
+        final Text deleteText = tester.widget<Text>(
+          find.text(AppStrings.deleteAction),
+        );
+        final Text pinText = tester.widget<Text>(
+          find.text(AppStrings.pinAction),
+        );
         expect(deleteText.style?.color, AppColors.berryOnErrorContainer);
         expect(pinText.style?.color, AppColors.strawberryPink);
         expect(deleteText.style?.color, isNot(equals(pinText.style?.color)));

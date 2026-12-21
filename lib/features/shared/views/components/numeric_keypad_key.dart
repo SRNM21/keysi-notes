@@ -20,46 +20,45 @@ class NumericKeypadKey extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: AppDimensions.keypadKeySize * AppDimensions.keypadKeyWidthFactor,
-      height: AppDimensions.keypadKeySize,
-      child: _buildKeyButton(context),
-    );
-  }
+    final VoidCallback? resolvedOnPressed = enabled ? onPressed : null;
+    final Widget button;
 
-  Widget _buildKeyButton(BuildContext context) {
     if (label == AppStrings.keypadBackspaceKey) {
-      return KeysiButton(
+      button = KeysiButton(
         tooltip: AppStrings.backspaceTooltip,
         semanticsLabel: AppStrings.backspaceTooltip,
-        onPressed: enabled ? onPressed : null,
+        onPressed: resolvedOnPressed,
         child: const Icon(LucideIcons.delete600, size: AppStyle.iconSizeMD),
       );
-    }
-
-    if (label == AppStrings.keypadClearKey) {
-      return KeysiButton(
+    } else if (label == AppStrings.keypadClearKey) {
+      button = KeysiButton(
         variant: KButtonVariant.tonal,
         tooltip: AppStrings.clearKeypadTooltip,
         semanticsLabel: AppStrings.clearKeypadTooltip,
-        onPressed: enabled ? onPressed : null,
+        onPressed: resolvedOnPressed,
         child: Text(
           AppStrings.keypadClearKey,
           style: context.textTheme.titleSmall,
         ),
       );
+    } else {
+      button = KeysiButton(
+        variant: KButtonVariant.secondary,
+        onPressed: resolvedOnPressed,
+        child: Text(
+          label,
+          style: context.textTheme.headlineMedium?.copyWith(
+            fontWeight: FontWeight.w500,
+            fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+          ),
+        ),
+      );
     }
 
-    return KeysiButton(
-      variant: KButtonVariant.secondary,
-      onPressed: enabled ? onPressed : null,
-      child: Text(
-        label,
-        style: context.textTheme.headlineMedium?.copyWith(
-          fontWeight: FontWeight.w500,
-          fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
-        ),
-      ),
+    return SizedBox(
+      width: AppDimensions.keypadKeySize * AppDimensions.keypadKeyWidthFactor,
+      height: AppDimensions.keypadKeySize,
+      child: button,
     );
   }
 }

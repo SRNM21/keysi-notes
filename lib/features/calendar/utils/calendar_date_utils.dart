@@ -1,4 +1,5 @@
-import 'package:keysi_notes/core/config/config.dart';
+import 'package:keysi_notes/core/config/app_dimensions.dart';
+import 'package:keysi_notes/core/config/app_strings.dart';
 
 class CalendarDateUtils {
   const CalendarDateUtils._();
@@ -23,9 +24,9 @@ class CalendarDateUtils {
     (page % AppDimensions.calendarMonthsPerYear) + 1,
   );
 
-  static int yearToPage(int year) => year - Config.calendarYearBase;
+  static int yearToPage(int year) => year - AppDimensions.calendarYearBase;
 
-  static int pageToYear(int page) => Config.calendarYearBase + page;
+  static int pageToYear(int page) => AppDimensions.calendarYearBase + page;
 
   static int getSundayFirstOffset(DateTime date) =>
       date.weekday % AppDimensions.calendarDaysPerWeek;

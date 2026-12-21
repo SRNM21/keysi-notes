@@ -1,4 +1,5 @@
-import 'package:keysi_notes/core/config/config.dart';
+import 'package:keysi_notes/core/config/app_strings.dart';
+import 'package:keysi_notes/core/config/security_config.dart';
 import 'package:keysi_notes/core/contracts/app_setting_repository.dart';
 import 'package:keysi_notes/features/vault/domain/entities/vault_attempt_record.dart';
 
@@ -12,8 +13,9 @@ final class PinVerificationSuccess extends PinVerificationOutcome {
 
 final class PinVerificationInvalid extends PinVerificationOutcome {
   final String message;
+  final int attemptsRemaining;
 
-  const PinVerificationInvalid(this.message);
+  const PinVerificationInvalid(this.message, {required this.attemptsRemaining});
 }
 
 final class PinVerificationLockedOut extends PinVerificationOutcome {
@@ -28,8 +30,9 @@ final class PinVerificationLockedOut extends PinVerificationOutcome {
 
 final class PinVerificationFailure extends PinVerificationOutcome {
   final String message;
+  final int attemptsRemaining;
 
-  const PinVerificationFailure(this.message);
+  const PinVerificationFailure(this.message, {required this.attemptsRemaining});
 }
 
 class VaultPinLockStatus {
@@ -70,18 +73,19 @@ class VaultPinVerifier {
     return (endsAt.difference(_clock()).inMilliseconds /
             Duration.millisecondsPerSecond)
         .ceil()
-        .clamp(0, Config.pinLockoutDurationSeconds);
+        .clamp(0, SecurityConfig.pinLockoutDurationSeconds);
   }
+
+  int get remainingAttempts => (SecurityConfig.maxPinAttempts - _failedAttempts)
+      .clamp(0, SecurityConfig.maxPinAttempts);
 
   String? get idleMessage {
     if (_failedAttempts <= 0) {
       return null;
     }
 
-    final int remaining = (Config.maxPinAttempts - _failedAttempts).clamp(
-      1,
-      Config.maxPinAttempts,
-    );
+    final int remaining = (SecurityConfig.maxPinAttempts - _failedAttempts)
+        .clamp(1, SecurityConfig.maxPinAttempts);
     return AppStrings.attemptsRemainingOnlyMessage(remaining);
   }
 
@@ -106,6 +110,23 @@ class VaultPinVerifier {
     );
   }
 
+  Future<void> refreshExpiredWindow() async {
+    final VaultAttemptRecord current = VaultAttemptRecord(
+      failedAttempts: _failedAttempts,
+      windowStartedAt: _windowStartedAt,
+      lockoutEndsAt: _lockoutEndsAt,
+    );
+    final VaultAttemptRecord normalized = current.normalize(_clock());
+    if (normalized == current) {
+      return;
+    }
+
+    _failedAttempts = normalized.failedAttempts;
+    _windowStartedAt = normalized.windowStartedAt;
+    _lockoutEndsAt = normalized.lockoutEndsAt;
+    await _appSettingRepository.saveVaultAttemptRecord(normalized);
+  }
+
   Future<bool> clearIfLockoutExpired() async {
     if (isLockedOut) {
       return false;
@@ -119,7 +140,7 @@ class VaultPinVerifier {
   }
 
   Future<PinVerificationOutcome> verify(String pin) async {
-    await _refreshExpiredAttemptWindow();
+    await refreshExpiredWindow();
 
     if (isLockedOut) {
       return PinVerificationLockedOut(
@@ -141,9 +162,9 @@ class VaultPinVerifier {
       _windowStartedAt ??= now;
       _failedAttempts++;
 
-      if (_failedAttempts >= Config.maxPinAttempts) {
+      if (_failedAttempts >= SecurityConfig.maxPinAttempts) {
         _lockoutEndsAt = now.add(
-          const Duration(seconds: Config.pinLockoutDurationSeconds),
+          const Duration(seconds: SecurityConfig.pinLockoutDurationSeconds),
         );
         await _persist();
         return PinVerificationLockedOut(
@@ -153,30 +174,17 @@ class VaultPinVerifier {
       }
 
       await _persist();
-      final int remaining = Config.maxPinAttempts - _failedAttempts;
+      final int remaining = SecurityConfig.maxPinAttempts - _failedAttempts;
       return PinVerificationInvalid(
         AppStrings.attemptsRemainingMessage(remaining),
+        attemptsRemaining: remaining,
       );
     } catch (_) {
-      return const PinVerificationFailure(AppStrings.verifyPinErrorMessage);
+      return PinVerificationFailure(
+        AppStrings.verifyPinErrorMessage,
+        attemptsRemaining: remainingAttempts,
+      );
     }
-  }
-
-  Future<void> _refreshExpiredAttemptWindow() async {
-    final VaultAttemptRecord current = VaultAttemptRecord(
-      failedAttempts: _failedAttempts,
-      windowStartedAt: _windowStartedAt,
-      lockoutEndsAt: _lockoutEndsAt,
-    );
-    final VaultAttemptRecord normalized = current.normalize(_clock());
-    if (normalized == current) {
-      return;
-    }
-
-    _failedAttempts = normalized.failedAttempts;
-    _windowStartedAt = normalized.windowStartedAt;
-    _lockoutEndsAt = normalized.lockoutEndsAt;
-    await _appSettingRepository.saveVaultAttemptRecord(normalized);
   }
 
   Future<void> _persist() {

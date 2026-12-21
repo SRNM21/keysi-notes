@@ -52,7 +52,9 @@ final class FoldersLoaded extends FoldersState {
 
   bool get showPinAction => allSelectedPinned || allSelectedUnpinned;
 
-  bool get canEditSelection => selectedFolders.length == 1;
+  bool get canEditSelection =>
+      selectedIds.length == 1 &&
+      folders.any((Folder folder) => folder.id == selectedIds.first);
 
   Map<String, String> get folderNameMap =>
       _folderNameMapCache[this] ??= FolderUtils.buildFolderNameMap(folders);

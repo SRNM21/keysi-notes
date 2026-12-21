@@ -7,7 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:keysi_notes/core/app/app_dependencies.dart';
 import 'package:keysi_notes/core/app/package_app_info_service.dart';
-import 'package:keysi_notes/core/config/config.dart';
+import 'package:keysi_notes/core/config/app_routes.dart';
+import 'package:keysi_notes/core/config/app_strings.dart';
 import 'package:keysi_notes/core/contracts/app_update_service.dart';
 import 'package:keysi_notes/core/contracts/reminder_notification_service.dart';
 import 'package:keysi_notes/core/database/app_database.dart';
@@ -42,7 +43,6 @@ class _FakeUiAppUpdateService implements AppUpdateService {
   Completer<String>? downloadCompleter;
   void Function(AppUpdateDownloadProgress progress)? activeOnProgress;
   int checkCount = 0;
-  int downloadCount = 0;
   int installCount = 0;
 
   _FakeUiAppUpdateService({
@@ -64,7 +64,6 @@ class _FakeUiAppUpdateService implements AppUpdateService {
     AppUpdateRelease release, {
     required void Function(AppUpdateDownloadProgress progress) onProgress,
   }) async {
-    downloadCount++;
     activeOnProgress = onProgress;
     if (downloadCompleter != null) {
       return downloadCompleter!.future;

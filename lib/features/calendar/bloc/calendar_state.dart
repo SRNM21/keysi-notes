@@ -14,6 +14,8 @@ final class CalendarInitial extends CalendarState {
 final class CalendarLoaded extends CalendarState {
   static final Expando<Map<int, int>> _countCacheByState =
       Expando<Map<int, int>>();
+  static final Expando<Map<int, List<CalendarReminder>>>
+  _remindersCacheByState = Expando<Map<int, List<CalendarReminder>>>();
 
   final DateTime selectedDate;
   final DateTime focusedMonth;
@@ -47,7 +49,24 @@ final class CalendarLoaded extends CalendarState {
     );
   }
 
+  static int _dateKey(DateTime date) =>
+      (date.year * AppDimensions.calendarDateKeyYearMultiplier) +
+      (date.month * AppDimensions.calendarDateKeyMonthMultiplier) +
+      date.day;
+
   List<CalendarReminder> remindersForDate(DateTime date) {
+    if (reminders.isEmpty) {
+      return const <CalendarReminder>[];
+    }
+
+    final Map<int, List<CalendarReminder>> cache =
+        _remindersCacheByState[this] ??= <int, List<CalendarReminder>>{};
+    final int key = _dateKey(date);
+    final List<CalendarReminder>? cached = cache[key];
+    if (cached != null) {
+      return cached;
+    }
+
     final List<CalendarReminder> matching = reminders
         .where((CalendarReminder r) => r.occursOnDate(date))
         .toList();
@@ -65,7 +84,11 @@ final class CalendarLoaded extends CalendarState {
       return aMinutes.compareTo(bMinutes);
     });
 
-    return matching;
+    final List<CalendarReminder> result = List<CalendarReminder>.unmodifiable(
+      matching,
+    );
+    cache[key] = result;
+    return result;
   }
 
   bool hasRemindersOnDate(DateTime date) => reminderCountForDate(date) > 0;
@@ -76,10 +99,7 @@ final class CalendarLoaded extends CalendarState {
     }
 
     final Map<int, int> cache = _countCacheByState[this] ??= <int, int>{};
-    final int key =
-        (date.year * AppDimensions.calendarDateKeyYearMultiplier) +
-        (date.month * AppDimensions.calendarDateKeyMonthMultiplier) +
-        date.day;
+    final int key = _dateKey(date);
     final int? cached = cache[key];
     if (cached != null) {
       return cached;

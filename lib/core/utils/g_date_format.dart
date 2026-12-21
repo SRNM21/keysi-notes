@@ -56,11 +56,13 @@ class GDateFormat {
       return _time.format(date);
     }
 
-    if (today.difference(target).inDays == 1) {
+    final int dayDiff = today.difference(target).inDays;
+
+    if (dayDiff == 1) {
       return AppStrings.yesterdayLabel;
     }
 
-    if (today.difference(target).inDays < AppDimensions.daysPerWeek) {
+    if (dayDiff < AppDimensions.daysPerWeek) {
       return '${_weekday.format(date)} ${_time.format(date)}';
     }
 

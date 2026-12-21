@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:keysi_notes/core/config/config.dart';
+import 'package:keysi_notes/core/config/app_strings.dart';
 import 'package:keysi_notes/core/style/app_style.dart';
 import 'package:keysi_notes/features/notes/domain/entities/note.dart';
 import 'package:keysi_notes/features/shared/utils/note_utils.dart';
@@ -26,6 +26,7 @@ class UnlockedVaultView extends StatelessWidget {
       return;
     }
 
+    FocusManager.instance.primaryFocus?.unfocus();
     await context.push(NoteUtils.editRoute(note));
     if (!vaultBloc.isClosed) {
       vaultBloc.add(const LoadHiddenNotes());
@@ -51,15 +52,15 @@ class UnlockedVaultView extends StatelessWidget {
         listBuilder: (BuildContext context, ScrollController scrollController) {
           final Widget emptyWidget = state.searchQuery.isNotEmpty
               ? EmptyNoteDisplay(
-                  title: Config.vaultNoSearchMatchTitle,
+                  title: AppStrings.vaultNoSearchMatchTitle,
                   message: AppStrings.noPrivateNotesMatchMessage(
                     state.searchQuery,
                   ),
                   icon: LucideIcons.searchX600,
                 )
               : const EmptyNoteDisplay(
-                  title: Config.vaultEmptyTitle,
-                  message: Config.vaultEmptyMessage,
+                  title: AppStrings.vaultEmptyTitle,
+                  message: AppStrings.vaultEmptyMessage,
                   icon: LucideIcons.folderLock600,
                 );
 

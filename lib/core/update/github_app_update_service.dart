@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:cryptography/cryptography.dart';
-import 'package:flutter/foundation.dart';
 import 'package:keysi_notes/core/config/app_dimensions.dart';
 import 'package:keysi_notes/core/config/app_strings.dart';
 import 'package:keysi_notes/core/config/security_config.dart';
@@ -11,6 +10,8 @@ import 'package:keysi_notes/core/contracts/app_info_service.dart';
 import 'package:keysi_notes/core/contracts/app_update_service.dart';
 import 'package:keysi_notes/core/update/app_update_installer.dart';
 import 'package:keysi_notes/core/update/app_version_comparator.dart';
+import 'package:keysi_notes/core/utils/hex_utils.dart';
+import 'package:keysi_notes/core/utils/runtime_environment.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -46,10 +47,6 @@ class GitHubAppUpdateService implements AppUpdateService {
        _downloadUriValidator =
            downloadUriValidator ?? _isTrustedGitHubDownloadUri;
 
-  bool get _isTestEnvironment =>
-      !kIsWeb &&
-      Platform.environment.containsKey(SecurityConfig.flutterTestEnvKey);
-
   Uri get _latestReleaseUri =>
       _latestReleaseUriOverride ??
       Uri.https(
@@ -58,10 +55,12 @@ class GitHubAppUpdateService implements AppUpdateService {
       );
 
   static final RegExp _unsafeFileNameChars = RegExp('[^A-Za-z0-9._-]');
+  static final Map<String, RegExp> _tokenPatterns = <String, RegExp>{};
 
   static bool _matchesToken(String lowerFileName, String token) {
-    final RegExp pattern = RegExp(
-      '(^|[^a-z0-9_])${RegExp.escape(token)}(\$|[^a-z0-9_])',
+    final RegExp pattern = _tokenPatterns.putIfAbsent(
+      token,
+      () => RegExp('(^|[^a-z0-9_])${RegExp.escape(token)}(\$|[^a-z0-9_])'),
     );
     return pattern.hasMatch(lowerFileName);
   }
@@ -92,7 +91,7 @@ class GitHubAppUpdateService implements AppUpdateService {
     final AppVersionInfo versionInfo = await _appInfoService.getVersionInfo();
     final String currentVersion = versionInfo.version.trim();
 
-    if (_isTestEnvironment && _latestReleaseUriOverride == null) {
+    if (RuntimeEnvironment.isTest && _latestReleaseUriOverride == null) {
       return AppUpdateCheckResult(currentVersion: currentVersion);
     }
 
@@ -271,7 +270,7 @@ class GitHubAppUpdateService implements AppUpdateService {
       ),
     );
 
-    if (partFile.existsSync()) {
+    if (await partFile.exists()) {
       await partFile.delete();
     }
 
@@ -376,7 +375,7 @@ class GitHubAppUpdateService implements AppUpdateService {
       );
 
       await _deletePreviousApkFiles(updatesDir, exceptPath: finalFile.path);
-      if (finalFile.existsSync()) {
+      if (await finalFile.exists()) {
         await finalFile.delete();
       }
       await partFile.rename(finalFile.path);
@@ -408,7 +407,7 @@ class GitHubAppUpdateService implements AppUpdateService {
     required String targetVersion,
   }) async {
     final File apkFile = File(apkFilePath);
-    if (!apkFile.existsSync()) {
+    if (!await apkFile.exists()) {
       throw const AppUpdateException(AppStrings.appUpdateInvalidDownloadError);
     }
     return _installer.installApk(
@@ -508,7 +507,7 @@ class GitHubAppUpdateService implements AppUpdateService {
     if (sha256Sink != null && release.sha256Digest != null) {
       sha256Sink.close();
       final Hash hash = await sha256Sink.hash();
-      final String actualHex = _bytesToHex(hash.bytes);
+      final String actualHex = HexUtils.encode(hash.bytes);
       if (actualHex != release.sha256Digest!.toLowerCase()) {
         throw const AppUpdateException(
           AppStrings.appUpdateInvalidDownloadError,
@@ -529,23 +528,11 @@ class GitHubAppUpdateService implements AppUpdateService {
     return true;
   }
 
-  String _bytesToHex(List<int> bytes) {
-    final StringBuffer buffer = StringBuffer();
-    for (final int byte in bytes) {
-      buffer.write(
-        byte
-            .toRadixString(SecurityConfig.hexRadix)
-            .padLeft(SecurityConfig.hexBytePadWidth, SecurityConfig.hexPadChar),
-      );
-    }
-    return buffer.toString();
-  }
-
   Future<void> _deletePreviousApkFiles(
     Directory updatesDir, {
     required String exceptPath,
   }) async {
-    if (!updatesDir.existsSync()) {
+    if (!await updatesDir.exists()) {
       return;
     }
     await for (final FileSystemEntity entity in updatesDir.list()) {
@@ -567,7 +554,7 @@ class GitHubAppUpdateService implements AppUpdateService {
         await sink.close();
       } catch (_) {}
     }
-    if (partFile.existsSync()) {
+    if (await partFile.exists()) {
       try {
         await partFile.delete();
       } catch (_) {}

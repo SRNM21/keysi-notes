@@ -37,7 +37,12 @@ class FolderList extends StatelessWidget {
       separatorBuilder: (_, _) => const SizedBox(height: AppStyle.s3),
       itemBuilder: (BuildContext context, int index) {
         if (index < folders.length) {
-          return FolderItem(state: state, folder: folders[index]);
+          final Folder folder = folders[index];
+          return FolderItem(
+            key: ValueKey<String>(folder.id),
+            state: state,
+            folder: folder,
+          );
         }
 
         return SizedBox(

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:keysi_notes/core/config/config.dart';
+import 'package:keysi_notes/core/config/app_dimensions.dart';
 import 'package:keysi_notes/core/extensions/theme.dart';
 import 'package:keysi_notes/core/style/app_style.dart';
 import 'package:keysi_notes/features/calendar/utils/calendar_date_utils.dart';
@@ -12,7 +12,7 @@ class CalendarWeekdaysRow extends StatelessWidget {
     final ColorScheme colors = context.colors;
 
     return Row(
-      spacing: Config.calendarDayCellSpacing,
+      spacing: AppDimensions.calendarDayCellSpacing,
       children: List<Widget>.generate(AppDimensions.calendarDaysPerWeek, (
         int index,
       ) {

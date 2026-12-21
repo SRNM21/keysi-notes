@@ -147,7 +147,7 @@ class ReminderNotificationUtils {
     if (alert.triggerTimeFor(occurrence).isBefore(now)) {
       final int dayDiff = now.difference(occurrence).inDays;
       if (dayDiff > 1) {
-        occurrence = occurrence.add(Duration(days: dayDiff - 1));
+        occurrence = _addDaysPreservingTime(occurrence, dayDiff - 1);
       }
       while (!alert.triggerTimeFor(occurrence).isAfter(now)) {
         occurrence = _addDaysPreservingTime(occurrence, 1);
@@ -169,23 +169,11 @@ class ReminderNotificationUtils {
     required ReminderAlert alert,
     required DateTime now,
   }) {
-    DateTime occurrence = baseStart;
-    if (!alert.triggerTimeFor(occurrence).isAfter(now)) {
-      final int weekDiff =
-          now.difference(occurrence).inDays ~/ AppDimensions.daysPerWeek;
-      if (weekDiff > 1) {
-        occurrence = _addDaysPreservingTime(
-          occurrence,
-          (weekDiff - 1) * AppDimensions.daysPerWeek,
-        );
-      }
-      while (!alert.triggerTimeFor(occurrence).isAfter(now)) {
-        occurrence = _addDaysPreservingTime(
-          occurrence,
-          AppDimensions.daysPerWeek,
-        );
-      }
-    }
+    final DateTime occurrence = _advanceWeeklyOccurrence(
+      baseStart,
+      alert: alert,
+      now: now,
+    );
 
     return <ScheduledReminderTrigger>[
       ScheduledReminderTrigger(
@@ -210,24 +198,11 @@ class ReminderNotificationUtils {
       final int daysUntilWeekday =
           (targetWeekday - baseStart.weekday + AppDimensions.daysPerWeek) %
           AppDimensions.daysPerWeek;
-      DateTime occurrence = _addDaysPreservingTime(baseStart, daysUntilWeekday);
-
-      if (!alert.triggerTimeFor(occurrence).isAfter(now)) {
-        final int weekDiff =
-            now.difference(occurrence).inDays ~/ AppDimensions.daysPerWeek;
-        if (weekDiff > 1) {
-          occurrence = _addDaysPreservingTime(
-            occurrence,
-            (weekDiff - 1) * AppDimensions.daysPerWeek,
-          );
-        }
-        while (!alert.triggerTimeFor(occurrence).isAfter(now)) {
-          occurrence = _addDaysPreservingTime(
-            occurrence,
-            AppDimensions.daysPerWeek,
-          );
-        }
-      }
+      final DateTime occurrence = _advanceWeeklyOccurrence(
+        _addDaysPreservingTime(baseStart, daysUntilWeekday),
+        alert: alert,
+        now: now,
+      );
 
       triggers.add(
         ScheduledReminderTrigger(
@@ -239,6 +214,31 @@ class ReminderNotificationUtils {
     }
 
     return triggers;
+  }
+
+  static DateTime _advanceWeeklyOccurrence(
+    DateTime start, {
+    required ReminderAlert alert,
+    required DateTime now,
+  }) {
+    DateTime occurrence = start;
+    if (!alert.triggerTimeFor(occurrence).isAfter(now)) {
+      final int weekDiff =
+          now.difference(occurrence).inDays ~/ AppDimensions.daysPerWeek;
+      if (weekDiff > 1) {
+        occurrence = _addDaysPreservingTime(
+          occurrence,
+          (weekDiff - 1) * AppDimensions.daysPerWeek,
+        );
+      }
+      while (!alert.triggerTimeFor(occurrence).isAfter(now)) {
+        occurrence = _addDaysPreservingTime(
+          occurrence,
+          AppDimensions.daysPerWeek,
+        );
+      }
+    }
+    return occurrence;
   }
 
   static List<ScheduledReminderTrigger> _buildMonthlyTrigger({

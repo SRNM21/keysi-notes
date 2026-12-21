@@ -10,87 +10,79 @@ import 'package:keysi_notes/features/calendar/views/components/repeat_picker_she
 class ReminderPickerUtils {
   const ReminderPickerUtils._();
 
+  static Future<void> _pickAndDispatch<T>(
+    BuildContext context, {
+    required Future<T?> Function() pick,
+    required AddReminderEvent Function(T value) buildEvent,
+  }) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final AddReminderBloc bloc = context.read<AddReminderBloc>();
+    final T? picked = await pick();
+
+    if (picked != null && !bloc.isClosed) {
+      bloc.add(buildEvent(picked));
+    }
+  }
+
   static Future<void> pickAllDayDate(
     BuildContext context,
     DateTime currentStart,
-  ) async {
-    FocusManager.instance.primaryFocus?.unfocus();
-    final AddReminderBloc bloc = context.read<AddReminderBloc>();
-    final DateTime? picked = await DateTimePickerSheet.show(
+  ) => _pickAndDispatch<DateTime>(
+    context,
+    pick: () => DateTimePickerSheet.show(
       context: context,
       title: AppStrings.selectDateTitle,
       initialDateTime: currentStart,
       includeTime: false,
-    );
-
-    if (picked != null && !bloc.isClosed) {
-      bloc.add(ReminderAllDayDateChanged(picked));
-    }
-  }
+    ),
+    buildEvent: ReminderAllDayDateChanged.new,
+  );
 
   static Future<void> pickFromDateTime(
     BuildContext context,
     DateTime currentStart,
-  ) async {
-    FocusManager.instance.primaryFocus?.unfocus();
-    final AddReminderBloc bloc = context.read<AddReminderBloc>();
-    final DateTime? picked = await DateTimePickerSheet.show(
+  ) => _pickAndDispatch<DateTime>(
+    context,
+    pick: () => DateTimePickerSheet.show(
       context: context,
       title: AppStrings.fromLabel,
       initialDateTime: currentStart,
-    );
-
-    if (picked != null && !bloc.isClosed) {
-      bloc.add(ReminderStartDateTimeChanged(picked));
-    }
-  }
+    ),
+    buildEvent: ReminderStartDateTimeChanged.new,
+  );
 
   static Future<void> pickToDateTime(
     BuildContext context,
     DateTime currentEnd,
-  ) async {
-    FocusManager.instance.primaryFocus?.unfocus();
-    final AddReminderBloc bloc = context.read<AddReminderBloc>();
-    final DateTime? picked = await DateTimePickerSheet.show(
+  ) => _pickAndDispatch<DateTime>(
+    context,
+    pick: () => DateTimePickerSheet.show(
       context: context,
       title: AppStrings.toLabel,
       initialDateTime: currentEnd,
-    );
-
-    if (picked != null && !bloc.isClosed) {
-      bloc.add(ReminderEndDateTimeChanged(picked));
-    }
-  }
+    ),
+    buildEvent: ReminderEndDateTimeChanged.new,
+  );
 
   static Future<void> pickRepeat(
     BuildContext context,
     ReminderRepeat currentRepeat,
-  ) async {
-    FocusManager.instance.primaryFocus?.unfocus();
-    final AddReminderBloc bloc = context.read<AddReminderBloc>();
-    final ReminderRepeat? picked = await RepeatPickerSheet.show(
-      context: context,
-      selectedRepeat: currentRepeat,
-    );
-
-    if (picked != null && !bloc.isClosed) {
-      bloc.add(ReminderRepeatChanged(picked));
-    }
-  }
+  ) => _pickAndDispatch<ReminderRepeat>(
+    context,
+    pick: () =>
+        RepeatPickerSheet.show(context: context, selectedRepeat: currentRepeat),
+    buildEvent: ReminderRepeatChanged.new,
+  );
 
   static Future<void> pickAlert(
     BuildContext context,
     ReminderAlert currentAlert,
-  ) async {
-    FocusManager.instance.primaryFocus?.unfocus();
-    final AddReminderBloc bloc = context.read<AddReminderBloc>();
-    final ReminderAlert? picked = await ReminderAlertPickerSheet.show(
+  ) => _pickAndDispatch<ReminderAlert>(
+    context,
+    pick: () => ReminderAlertPickerSheet.show(
       context: context,
       selectedAlert: currentAlert,
-    );
-
-    if (picked != null && !bloc.isClosed) {
-      bloc.add(ReminderAlertChanged(picked));
-    }
-  }
+    ),
+    buildEvent: ReminderAlertChanged.new,
+  );
 }

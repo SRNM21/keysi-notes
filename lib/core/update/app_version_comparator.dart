@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:keysi_notes/core/config/app_strings.dart';
 
 class ParsedAppVersion extends Equatable
     implements Comparable<ParsedAppVersion> {
@@ -171,8 +172,8 @@ class AppVersionComparator {
       return parsed.normalized;
     }
     final String trimmed = raw.trim();
-    if (trimmed.startsWith('v') || trimmed.startsWith('V')) {
-      return trimmed.substring(1).trim();
+    if (trimmed.toLowerCase().startsWith(AppStrings.versionTagPrefix)) {
+      return trimmed.substring(AppStrings.versionTagPrefix.length).trim();
     }
     return trimmed;
   }

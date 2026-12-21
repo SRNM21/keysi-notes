@@ -2,7 +2,8 @@ import 'dart:typed_data';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:keysi_notes/core/config/config.dart';
+import 'package:keysi_notes/core/config/app_strings.dart';
+import 'package:keysi_notes/core/config/security_config.dart';
 import 'package:keysi_notes/core/contracts/backup_service.dart';
 
 class DecryptBackupPinState extends Equatable {
@@ -63,10 +64,10 @@ class DecryptBackupPinCubit extends Cubit<DecryptBackupPinState> {
 
   Future<void> enterDigit(String digit) async {
     if (!state.isKeypadEnabled) return;
-    if (state.enteredPin.length >= Config.pinLength) return;
+    if (state.enteredPin.length >= SecurityConfig.pinLength) return;
 
     final String nextPin = state.enteredPin + digit;
-    if (nextPin.length < Config.pinLength) {
+    if (nextPin.length < SecurityConfig.pinLength) {
       emit(state.copyWith(enteredPin: nextPin, errorMessage: () => null));
       return;
     }

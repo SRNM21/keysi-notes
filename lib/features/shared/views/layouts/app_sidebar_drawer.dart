@@ -16,6 +16,12 @@ class AppSidebarDrawer extends StatelessWidget {
     final AppUpdateCubit? updateCubit = context.readOrNull<AppUpdateCubit>();
 
     return BlocBuilder<FoldersBloc, FoldersState>(
+      buildWhen: (FoldersState previous, FoldersState current) {
+        if (previous is FoldersLoaded && current is FoldersLoaded) {
+          return previous.folders != current.folders;
+        }
+        return previous.runtimeType != current.runtimeType;
+      },
       builder: (BuildContext context, FoldersState foldersState) {
         final List<Folder> folders = foldersState is FoldersLoaded
             ? foldersState.folders

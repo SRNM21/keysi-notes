@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:keysi_notes/core/config/security_config.dart';
+import 'package:keysi_notes/core/utils/hex_utils.dart';
 
 class DatabaseKeyService {
   final FlutterSecureStorage _storage;
@@ -21,20 +22,12 @@ class DatabaseKeyService {
 
     final Random random = Random.secure();
 
-    final String generatedKey =
-        List<int>.generate(
-              SecurityConfig.databaseKeyByteLength,
-              (_) => random.nextInt(SecurityConfig.byteMaxValue),
-            )
-            .map(
-              (int byte) => byte
-                  .toRadixString(SecurityConfig.hexRadix)
-                  .padLeft(
-                    SecurityConfig.hexBytePadWidth,
-                    SecurityConfig.hexPadChar,
-                  ),
-            )
-            .join();
+    final String generatedKey = HexUtils.encode(
+      List<int>.generate(
+        SecurityConfig.databaseKeyByteLength,
+        (_) => random.nextInt(SecurityConfig.byteMaxValue),
+      ),
+    );
 
     await _storage.write(
       key: SecurityConfig.databaseKeyStorageName,

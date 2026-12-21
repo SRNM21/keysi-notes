@@ -1,9 +1,6 @@
-import 'dart:io';
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:keysi_notes/core/config/security_config.dart';
 import 'package:keysi_notes/core/contracts/app_info_service.dart';
+import 'package:keysi_notes/core/utils/runtime_environment.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 typedef PackageInfoLoader = Future<PackageInfo> Function();
@@ -15,10 +12,6 @@ class PackageAppInfoService implements AppInfoService {
 
   PackageAppInfoService({PackageInfoLoader? loader}) : _customLoader = loader;
 
-  bool get _isTestEnvironment =>
-      !kIsWeb &&
-      Platform.environment.containsKey(SecurityConfig.flutterTestEnvKey);
-
   @override
   AppVersionInfo? get cachedVersionInfo => _cached;
 
@@ -28,7 +21,7 @@ class PackageAppInfoService implements AppInfoService {
       return Future<AppVersionInfo>.value(_cached!);
     }
 
-    if (_customLoader == null && _isTestEnvironment) {
+    if (_customLoader == null && RuntimeEnvironment.isTest) {
       return Future<AppVersionInfo>.value(AppVersionInfo.empty);
     }
 

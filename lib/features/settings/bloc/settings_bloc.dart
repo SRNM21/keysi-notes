@@ -65,16 +65,22 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
   Future<SettingsLoaded> _readCurrentSettings({
     SettingsFeedback? feedback,
   }) async {
-    final String? savedTimeZone = await _appSettingRepository.getTimeZone();
+    final (
+      String? savedTimeZone,
+      String deviceTimeZone,
+      AppThemeMode themeMode,
+      AppVersionInfo appVersionInfo,
+    ) = await (
+      _appSettingRepository.getTimeZone(),
+      _timeZoneService.getDeviceTimeZone(),
+      _appSettingRepository.getThemeMode(),
+      _appInfoService.getVersionInfo(),
+    ).wait;
     final String activeTimeZone = await _timeZoneService.applyTimeZone(
       savedTimeZone,
     );
-    final String deviceTimeZone = await _timeZoneService.getDeviceTimeZone();
     final List<String> availableTimeZones = _timeZoneService
         .getAvailableTimeZones();
-    final AppThemeMode themeMode = await _appSettingRepository.getThemeMode();
-    final AppVersionInfo appVersionInfo = await _appInfoService
-        .getVersionInfo();
 
     return SettingsLoaded(
       selectedTimeZone: savedTimeZone,

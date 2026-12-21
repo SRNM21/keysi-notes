@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:isolate';
 import 'dart:math';
 
@@ -8,20 +7,22 @@ import 'package:cryptography/dart.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:keysi_notes/core/config/security_config.dart';
+import 'package:keysi_notes/core/utils/runtime_environment.dart';
 
 class PinHasher {
   static const MethodChannel _channel = MethodChannel(
     SecurityConfig.pinCryptoChannelName,
   );
 
-  bool get _isTestEnvironment =>
-      !kIsWeb &&
-      Platform.environment.containsKey(SecurityConfig.flutterTestEnvKey);
+  final int _defaultIterations;
+
+  PinHasher({int defaultIterations = SecurityConfig.pbkdf2Iterations})
+    : _defaultIterations = defaultIterations;
 
   Future<String> hash(String pin, {int? iterations}) async {
     _validatePin(pin);
 
-    final int targetIterations = iterations ?? SecurityConfig.pbkdf2Iterations;
+    final int targetIterations = iterations ?? _defaultIterations;
     final Random random = Random.secure();
     final List<int> salt = List<int>.generate(
       SecurityConfig.pbkdf2SaltLength,
@@ -52,7 +53,7 @@ class PinHasher {
     }
 
     final int? iterations = int.tryParse(parts[1]);
-    return iterations != null && iterations != SecurityConfig.pbkdf2Iterations;
+    return iterations != null && iterations != _defaultIterations;
   }
 
   Future<bool> verify({required String pin, required String storedHash}) async {
@@ -108,11 +109,11 @@ class PinHasher {
     required List<int> salt,
     int? iterations,
   }) async {
-    final int targetIterations = iterations ?? SecurityConfig.pbkdf2Iterations;
+    final int targetIterations = iterations ?? _defaultIterations;
     final int bits =
         SecurityConfig.pbkdf2HashLength * SecurityConfig.bitsPerByte;
 
-    if (_isTestEnvironment) {
+    if (RuntimeEnvironment.isTest) {
       return _deriveInDart(
         pin: pin,
         salt: salt,

@@ -1,26 +1,27 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:isolate';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
-import 'package:flutter/foundation.dart';
 import 'package:keysi_notes/core/config/app_strings.dart';
 import 'package:keysi_notes/core/config/security_config.dart';
 import 'package:keysi_notes/core/contracts/backup_service.dart';
 import 'package:keysi_notes/core/security/pin_hasher.dart';
+import 'package:keysi_notes/core/utils/runtime_environment.dart';
 
 class BackupCryptoService {
+  static final AesGcm _aesGcm = AesGcm.with256bits();
+  static final List<int> _backupAadBytes = utf8.encode(
+    SecurityConfig.backupAad,
+  );
+
   final PinHasher _pinHasher;
   final int _iterations;
 
   BackupCryptoService({PinHasher? pinHasher, int? iterations})
     : _pinHasher = pinHasher ?? PinHasher(),
       _iterations = iterations ?? SecurityConfig.pbkdf2Iterations;
-
-  bool get _isTestEnvironment =>
-      !kIsWeb &&
-      Platform.environment.containsKey(SecurityConfig.flutterTestEnvKey);
 
   Future<Uint8List> encrypt({
     required String plaintext,
@@ -46,7 +47,7 @@ class BackupCryptoService {
       iterations: _iterations,
     );
 
-    if (_isTestEnvironment) {
+    if (RuntimeEnvironment.isTest) {
       return _encryptPayload(
         plaintext: plaintext,
         keyBytes: keyBytes,
@@ -74,12 +75,11 @@ class BackupCryptoService {
     required List<int> nonce,
     required int iterations,
   }) async {
-    final AesGcm algorithm = AesGcm.with256bits();
-    final SecretBox secretBox = await algorithm.encrypt(
+    final SecretBox secretBox = await _aesGcm.encrypt(
       utf8.encode(plaintext),
       secretKey: SecretKey(keyBytes),
       nonce: nonce,
-      aad: utf8.encode(SecurityConfig.backupAad),
+      aad: _backupAadBytes,
     );
 
     final Map<String, Object> envelope = <String, Object>{
@@ -122,7 +122,7 @@ class BackupCryptoService {
     );
 
     try {
-      if (_isTestEnvironment) {
+      if (RuntimeEnvironment.isTest) {
         return await _decryptPayload(
           cipherText: envelope.cipherText,
           nonce: envelope.nonce,
@@ -152,11 +152,10 @@ class BackupCryptoService {
     required List<int> mac,
     required List<int> keyBytes,
   }) async {
-    final AesGcm algorithm = AesGcm.with256bits();
-    final List<int> clearBytes = await algorithm.decrypt(
+    final List<int> clearBytes = await _aesGcm.decrypt(
       SecretBox(cipherText, nonce: nonce, mac: Mac(mac)),
       secretKey: SecretKey(keyBytes),
-      aad: utf8.encode(SecurityConfig.backupAad),
+      aad: _backupAadBytes,
     );
     return utf8.decode(clearBytes);
   }

@@ -33,10 +33,9 @@ class CalendarMonthGrid extends StatelessWidget {
     final int leadingOffset = CalendarDateUtils.getSundayFirstOffset(
       firstDayOfMonth,
     );
-    final int rowCount = CalendarDateUtils.getMonthRowCount(
-      month.year,
-      month.month,
-    );
+    final int rowCount =
+        ((leadingOffset + daysInMonth) / AppDimensions.calendarDaysPerWeek)
+            .ceil();
     final DateTime now = DateTime.now();
 
     return Column(
