@@ -2,6 +2,19 @@
 
 All notable changes to **Keysi Notes** will be documented in this file.
 
+## [1.3.0] - 2026-12-22
+
+### Added
+- **Rich Block-Based Note Editor:** Unified plain notes and checklists into a single structured block editor supporting headings, bulleted and numbered lists, checklists, quotes, dividers, inline text formatting (bold, italic, underline, strikethrough, highlight), text alignment, indentation, undo/redo history, and a compact formatting toolbar.
+- **Encrypted Image Attachments:** Insert images directly into notes with AES-256-GCM encryption at rest on disk, inline expand/minimize controls, a fullscreen zoomable lightbox viewer, note card image previews, automatic orphaned media cleanup, and encrypted backup/restore support for attached images.
+
+### Changed
+- **Streamlined Note Creation:** Replaced the two-option expandable FAB with a single **Create Note** button and unified note routes under `/note/new` and `/note/edit/:id`, with automatic database schema migration (v5) preserving existing notes and checklists.
+- **Shared Architecture Cleanup:** Consolidated runtime environment detection, hex encoding, vault PIN verification, PIN entry UI, and sidebar menu buttons across features, and removed the deprecated `Config` facade.
+
+### Maintenance
+- Added `AGENTS.md` to `.gitignore`.
+
 ## [1.2.0] - 2026-12-16
 
 ### Added
