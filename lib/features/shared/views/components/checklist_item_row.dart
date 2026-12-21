@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
-import 'package:keysi_notes/core/extensions/theme.dart';
 import 'package:keysi_notes/core/style/app_style.dart';
-import 'package:keysi_notes/features/notes/domain/entities/checklist_item.dart';
 
 class ChecklistItemRow extends StatelessWidget {
-  final ChecklistItem item;
+  final InlineSpan textSpan;
+  final bool isChecked;
+  final int maxLines;
+  final TextAlign textAlign;
 
-  const ChecklistItemRow({super.key, required this.item});
+  const ChecklistItemRow({
+    super.key,
+    required this.textSpan,
+    required this.isChecked,
+    this.maxLines = 1,
+    this.textAlign = TextAlign.start,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -18,7 +25,7 @@ class ChecklistItemRow extends StatelessWidget {
             width: AppStyle.s6,
             height: AppStyle.s6,
             child: Checkbox(
-              value: item.isCompleted,
+              value: isChecked,
               onChanged: null,
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               visualDensity: VisualDensity.compact,
@@ -26,13 +33,11 @@ class ChecklistItemRow extends StatelessWidget {
           ),
         ),
         Expanded(
-          child: Text(
-            item.text,
-            style: context.textTheme.bodySmall?.copyWith(
-              decoration: item.isCompleted ? TextDecoration.lineThrough : null,
-              color: item.isCompleted ? context.theme.disabledColor : null,
-            ),
+          child: Text.rich(
+            textSpan,
+            maxLines: maxLines,
             overflow: TextOverflow.ellipsis,
+            textAlign: textAlign,
           ),
         ),
       ],

@@ -17,7 +17,7 @@ class TimeZoneUtils {
   static String formatOffset(String timeZoneId) {
     final tz.Location? location = resolveLocation(timeZoneId);
     if (location == null) {
-      return '${AppStrings.utcPrefix}${AppStrings.plusSign}00${AppStrings.timeSeparator}00';
+      return AppStrings.utcZeroOffset;
     }
 
     final int offsetMinutes = location.currentTimeZone.offset.inMinutes;
@@ -40,24 +40,17 @@ class TimeZoneUtils {
     return '${AppStrings.utcPrefix}$sign$hourText${AppStrings.timeSeparator}$minuteText';
   }
 
-  static String cityLabel(String timeZoneId) {
+  static ({String city, String region}) splitLabels(String timeZoneId) {
     final List<String> segments = timeZoneId.split(AppStrings.timeZoneSlash);
-    return segments.last.replaceAll(
+    final String city = segments.last.replaceAll(
       AppStrings.timeZoneUnderscore,
       AppStrings.spaceChar,
     );
-  }
-
-  static String regionLabel(String timeZoneId) {
-    final List<String> segments = timeZoneId.split(AppStrings.timeZoneSlash);
     if (segments.length <= 1) {
-      return timeZoneId.replaceAll(
-        AppStrings.timeZoneUnderscore,
-        AppStrings.spaceChar,
-      );
+      return (city: city, region: city);
     }
 
-    return segments
+    final String region = segments
         .sublist(0, segments.length - 1)
         .map(
           (String segment) => segment.replaceAll(
@@ -66,6 +59,7 @@ class TimeZoneUtils {
           ),
         )
         .join(' ${AppStrings.timeZoneSlash} ');
+    return (city: city, region: region);
   }
 
   static String summaryLabel({
@@ -86,9 +80,10 @@ class TimeZoneUtils {
       return true;
     }
 
+    final ({String city, String region}) labels = splitLabels(timeZoneId);
     final String idLower = timeZoneId.toLowerCase();
-    final String cityLower = cityLabel(timeZoneId).toLowerCase();
-    final String regionLower = regionLabel(timeZoneId).toLowerCase();
+    final String cityLower = labels.city.toLowerCase();
+    final String regionLower = labels.region.toLowerCase();
     final String offsetLower = formatOffset(timeZoneId).toLowerCase();
 
     return idLower.contains(normalized) ||

@@ -5,7 +5,6 @@ import 'package:keysi_notes/features/calendar/views/pages/add_reminder_page.dart
 import 'package:keysi_notes/features/calendar/views/pages/calendar_page.dart';
 import 'package:keysi_notes/features/folders/views/pages/folders_page.dart';
 import 'package:keysi_notes/features/note_editor/views/pages/note_editor_page.dart';
-import 'package:keysi_notes/features/notes/domain/entities/note.dart';
 import 'package:keysi_notes/features/notes/views/pages/home_page.dart';
 import 'package:keysi_notes/features/settings/views/pages/about_page.dart';
 import 'package:keysi_notes/features/settings/views/pages/settings_page.dart';
@@ -27,24 +26,15 @@ GoRouter appRouter() => GoRouter(
       },
     ),
     GoRoute(
-      path: AppRoutes.noteNewPattern,
+      path: AppRoutes.noteNew,
       builder: (BuildContext context, GoRouterState state) {
-        final NoteType type = NoteType.values.byName(
-          state.pathParameters[AppRoutes.typePathParam]!,
-        );
-
-        return NoteEditorPage(type: type);
+        return const NoteEditorPage();
       },
     ),
     GoRoute(
       path: AppRoutes.noteEditPattern,
       builder: (BuildContext context, GoRouterState state) {
-        final NoteType type = NoteType.values.byName(
-          state.pathParameters[AppRoutes.typePathParam]!,
-        );
-
         return NoteEditorPage(
-          type: type,
           noteId: state.pathParameters[AppRoutes.idPathParam],
         );
       },

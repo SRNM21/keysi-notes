@@ -24,15 +24,47 @@ class NoteDao extends DatabaseAccessor<AppDatabase> with _$NoteDaoMixin {
 
   Future<List<NoteModel>> getPrivateNotes() => _getNotesByPrivacy(true);
 
+  Future<List<String>> getAllNoteContents() async {
+    final List<TypedResult> rows = await (selectOnly(
+      notesTable,
+    )..addColumns(<Expression<Object>>[notesTable.content])).get();
+
+    return rows
+        .map((TypedResult row) => row.read(notesTable.content) ?? '')
+        .toList();
+  }
+
+  Future<List<String>> getPublicNoteIdsByFolderIds(
+    List<String> folderIds,
+  ) async {
+    if (folderIds.isEmpty) {
+      return const <String>[];
+    }
+
+    final List<TypedResult> rows =
+        await (selectOnly(notesTable)
+              ..addColumns(<Expression<Object>>[notesTable.id])
+              ..where(
+                notesTable.folderId.isIn(folderIds) &
+                    notesTable.isPrivate.equals(false),
+              ))
+            .get();
+
+    return rows
+        .map((TypedResult row) => row.read(notesTable.id))
+        .whereType<String>()
+        .toList();
+  }
+
   Future<List<NoteModel>> _getNotesByPrivacy(bool isPrivate) {
     return (select(
       notesTable,
     )..where(($NotesTableTable t) => t.isPrivate.equals(isPrivate))).get();
   }
 
-  Future<NoteModel> getNoteById(String id) => (select(
+  Future<NoteModel?> getNoteById(String id) => (select(
     notesTable,
-  )..where(($NotesTableTable t) => t.id.equals(id))).getSingle();
+  )..where(($NotesTableTable t) => t.id.equals(id))).getSingleOrNull();
 
   Future<int> getNoteCountByFolderId(String folderId) async {
     final Expression<int> count = notesTable.id.count();
@@ -91,16 +123,14 @@ class NoteDao extends DatabaseAccessor<AppDatabase> with _$NoteDaoMixin {
       return;
     }
 
-    await transaction(() async {
-      await (update(
-        notesTable,
-      )..where(($NotesTableTable t) => t.id.isIn(noteIds))).write(
-        NotesTableCompanion(
-          folderId: Value<String?>(folderId),
-          updatedAt: Value<DateTime>(DateTime.now()),
-        ),
-      );
-    });
+    await (update(
+      notesTable,
+    )..where(($NotesTableTable t) => t.id.isIn(noteIds))).write(
+      NotesTableCompanion(
+        folderId: Value<String?>(folderId),
+        updatedAt: Value<DateTime>(DateTime.now()),
+      ),
+    );
   }
 
   Future<int> insertNote(NotesTableCompanion note) =>
@@ -128,11 +158,20 @@ class NoteDao extends DatabaseAccessor<AppDatabase> with _$NoteDaoMixin {
     );
   }
 
-  Future<int> deleteNotesByIds(List<String> ids) =>
-      (delete(notesTable)..where(($NotesTableTable t) => t.id.isIn(ids))).go();
+  Future<int> deleteNotesByIds(List<String> ids) {
+    if (ids.isEmpty) {
+      return Future<int>.value(0);
+    }
+    return (delete(
+      notesTable,
+    )..where(($NotesTableTable t) => t.id.isIn(ids))).go();
+  }
 
-  Future<int> pinNotes(List<String> ids, bool isPinned) =>
-      (update(notesTable)..where(($NotesTableTable t) => t.id.isIn(ids))).write(
-        NotesTableCompanion(isPinned: Value<bool>(isPinned)),
-      );
+  Future<int> pinNotes(List<String> ids, bool isPinned) {
+    if (ids.isEmpty) {
+      return Future<int>.value(0);
+    }
+    return (update(notesTable)..where(($NotesTableTable t) => t.id.isIn(ids)))
+        .write(NotesTableCompanion(isPinned: Value<bool>(isPinned)));
+  }
 }

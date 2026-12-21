@@ -1,33 +1,22 @@
 import 'package:flutter/material.dart';
-import 'package:keysi_notes/core/config/config.dart';
-import 'package:keysi_notes/core/extensions/note_editor.dart';
+import 'package:keysi_notes/core/config/app_strings.dart';
 import 'package:keysi_notes/core/extensions/theme.dart';
 import 'package:keysi_notes/core/style/app_style.dart';
-import 'package:keysi_notes/features/note_editor/bloc/note_editor_bloc.dart';
 import 'package:keysi_notes/features/note_editor/data/editor_theme.dart';
 
-class TitleField extends StatefulWidget {
-  const TitleField({super.key});
+class TitleField extends StatelessWidget {
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onSubmitted;
 
-  @override
-  State<TitleField> createState() => _TitleFieldState();
-}
-
-class _TitleFieldState extends State<TitleField> {
-  late final TextEditingController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    final NoteEditorState state = context.noteEditorBloc.state;
-    _controller = TextEditingController(text: state.title);
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+  const TitleField({
+    super.key,
+    required this.controller,
+    required this.focusNode,
+    required this.onChanged,
+    required this.onSubmitted,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -44,25 +33,24 @@ class _TitleFieldState extends State<TitleField> {
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppStyle.s2),
         child: TextField(
-          controller: _controller,
+          key: const Key(AppStrings.editorTitleFieldKey),
+          controller: controller,
+          focusNode: focusNode,
           decoration: InputDecoration(
-            hintText: Config.noteEditorTitleHint,
+            hintText: AppStrings.noteEditorTitleHint,
             focusColor: colors.secondary,
           ),
           style: context.textTheme.headlineSmall?.copyWith(
             color: colors.primary,
           ),
           cursorColor: colors.secondary,
-          onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-          onChanged: _onChanged,
+          textInputAction: TextInputAction.next,
+          onSubmitted: (_) => onSubmitted(),
+          onChanged: onChanged,
           minLines: 1,
           maxLines: null,
         ),
       ),
     );
-  }
-
-  void _onChanged(String text) {
-    context.noteEditorBloc.add(TitleChangedEvent(text));
   }
 }

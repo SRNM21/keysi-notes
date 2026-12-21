@@ -1,4 +1,4 @@
-import 'package:keysi_notes/core/config/config.dart';
+import 'package:keysi_notes/core/config/security_config.dart';
 import 'package:keysi_notes/core/contracts/app_setting_repository.dart';
 
 class DatabaseSeeder {
@@ -18,7 +18,7 @@ class DatabaseSeeder {
     final bool hasPin = await appSettingRepository.hasPin();
 
     if (!hasPin) {
-      await appSettingRepository.setPin(Config.defaultPin);
+      await appSettingRepository.setPin(SecurityConfig.defaultPin);
     }
   }
 }

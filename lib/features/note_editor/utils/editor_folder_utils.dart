@@ -1,4 +1,4 @@
-import 'package:keysi_notes/core/config/config.dart';
+import 'package:keysi_notes/core/config/app_strings.dart';
 import 'package:keysi_notes/features/folders/bloc/folders_bloc.dart';
 import 'package:keysi_notes/features/folders/domain/entities/folder.dart';
 import 'package:keysi_notes/features/note_editor/bloc/note_editor_bloc.dart';
@@ -12,11 +12,11 @@ class EditorFolderUtils {
     required FoldersState foldersState,
   }) {
     if (editorState.isPrivate) {
-      return Config.vaultHeaderTitle;
+      return AppStrings.vaultHeaderTitle;
     }
 
     if (editorState.folderId == null) {
-      return Config.homePageHeaderTitle;
+      return AppStrings.appTitle;
     }
 
     if (foldersState is FoldersLoaded) {
@@ -30,6 +30,6 @@ class EditorFolderUtils {
       }
     }
 
-    return editorState.folderName ?? Config.homePageHeaderTitle;
+    return editorState.folderName ?? AppStrings.appTitle;
   }
 }

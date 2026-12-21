@@ -1,12 +1,18 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keysi_notes/core/app/package_app_info_service.dart';
+import 'package:keysi_notes/core/config/app_routes.dart';
 import 'package:keysi_notes/core/config/app_strings.dart';
 import 'package:keysi_notes/core/contracts/app_info_service.dart';
-import 'package:keysi_notes/core/utils/checklist_converter.dart';
+import 'package:keysi_notes/core/utils/hex_utils.dart';
+import 'package:keysi_notes/core/utils/note_document_codec.dart';
 import 'package:keysi_notes/features/calendar/bloc/add_reminder_bloc.dart';
 import 'package:keysi_notes/features/folders/domain/entities/folder.dart';
-import 'package:keysi_notes/features/notes/domain/entities/checklist_item.dart';
 import 'package:keysi_notes/features/notes/domain/entities/note.dart';
+import 'package:keysi_notes/features/notes/domain/entities/note_block.dart';
+import 'package:keysi_notes/features/notes/domain/entities/note_document.dart';
+import 'package:keysi_notes/features/notes/domain/entities/rich_text_span.dart';
+import 'package:keysi_notes/features/notes/domain/types/note_block_type.dart';
+import 'package:keysi_notes/features/notes/domain/types/rich_inline_style.dart';
 import 'package:keysi_notes/features/shared/utils/folder_utils.dart';
 import 'package:keysi_notes/features/shared/utils/note_utils.dart';
 import 'package:keysi_notes/features/shared/utils/selection_utils.dart';
@@ -21,7 +27,6 @@ void main() {
         folderId: 'f1',
         title: 'Older Unpinned',
         content: 'Alpha beta alpha',
-        type: NoteType.text,
         isPinned: false,
         isPrivate: false,
         createdAt: baseTime,
@@ -32,7 +37,6 @@ void main() {
         folderId: 'f2',
         title: 'Newer Unpinned',
         content: 'Gamma delta',
-        type: NoteType.list,
         isPinned: false,
         isPrivate: false,
         createdAt: baseTime,
@@ -43,7 +47,6 @@ void main() {
         folderId: 'f1',
         title: 'Pinned Note',
         content: 'Beta release notes',
-        type: NoteType.text,
         isPinned: true,
         isPrivate: false,
         createdAt: baseTime,
@@ -75,22 +78,89 @@ void main() {
       },
     );
 
-    test('editRoute returns typed edit path', () {
-      expect(NoteUtils.editRoute(notes[0]), '/text/edit/1');
-      expect(NoteUtils.editRoute(notes[1]), '/list/edit/2');
+    test('editRoute returns unified note edit path', () {
+      expect(NoteUtils.editRoute(notes[0]), AppRoutes.editNote('1'));
+      expect(NoteUtils.editRoute(notes[1]), AppRoutes.editNote('2'));
     });
 
     test(
-      'checklist search matches item text without matching JSON metadata keys',
+      'rich document search matches visible text without matching JSON metadata keys',
+      () {
+        final Note richNote = Note(
+          id: '5',
+          title: 'Journal',
+          content: NoteDocumentCodec.encode(
+            NoteDocument(
+              blocks: <NoteBlock>[
+                NoteBlock(
+                  type: NoteBlockType.heading1,
+                  text: 'Morning coffee',
+                  spans: const <RichTextSpan>[
+                    RichTextSpan(
+                      start: 0,
+                      end: 7,
+                      style: RichInlineStyle(bold: true, highlight: true),
+                    ),
+                  ],
+                ),
+                NoteBlock(
+                  type: NoteBlockType.checkbox,
+                  text: 'Walk the cat',
+                  isChecked: true,
+                ),
+              ],
+            ),
+          ),
+          isPinned: false,
+          isPrivate: false,
+          createdAt: baseTime,
+          updatedAt: baseTime,
+        );
+
+        expect(
+          NoteUtils.filter(
+            notes: <Note>[richNote],
+            folderId: null,
+            query: 'coffee',
+          ),
+          hasLength(1),
+        );
+        expect(
+          NoteUtils.filter(
+            notes: <Note>[richNote],
+            folderId: null,
+            query: AppStrings.docVersionKey,
+          ),
+          isEmpty,
+        );
+        expect(
+          NoteUtils.countMatches(note: richNote, query: 'walk'),
+          equals(1),
+        );
+      },
+    );
+
+    test(
+      'checkbox document search matches item text without matching JSON metadata keys',
       () {
         final Note checklistNote = Note(
           id: '4',
           title: 'Groceries',
-          content: ChecklistConverter.encode(<ChecklistItem>[
-            ChecklistItem(text: 'Buy strawberries'),
-            ChecklistItem(text: 'Matcha latte', isCompleted: true),
-          ]),
-          type: NoteType.list,
+          content: NoteDocumentCodec.encode(
+            NoteDocument(
+              blocks: <NoteBlock>[
+                NoteBlock(
+                  type: NoteBlockType.checkbox,
+                  text: 'Buy strawberries',
+                ),
+                NoteBlock(
+                  type: NoteBlockType.checkbox,
+                  text: 'Matcha latte',
+                  isChecked: true,
+                ),
+              ],
+            ),
+          ),
           isPinned: false,
           isPrivate: false,
           createdAt: baseTime,
@@ -109,7 +179,7 @@ void main() {
           NoteUtils.filter(
             notes: <Note>[checklistNote],
             folderId: null,
-            query: 'isCompleted',
+            query: AppStrings.docBlockCheckedKey,
           ),
           isEmpty,
         );
@@ -118,7 +188,11 @@ void main() {
           equals(1),
         );
         expect(
-          NoteUtils.countMatches(note: checklistNote, query: 'false'),
+          NoteUtils.countMatches(note: checklistNote, query: 'true'),
+          equals(0),
+        );
+        expect(
+          NoteUtils.countMatches(note: checklistNote, query: 'groceries buy'),
           equals(0),
         );
       },
@@ -359,5 +433,50 @@ void main() {
         expect(bloc.state.submittedReminder!.date, DateTime(2026, 10, 15));
       },
     );
+  });
+
+  group('HexUtils', () {
+    test('encodes and decodes byte sequences accurately', () {
+      const List<int> bytes = <int>[0x00, 0x0a, 0x7f, 0xff];
+      const String encoded = '000a7fff';
+
+      expect(HexUtils.encode(bytes), encoded);
+      expect(HexUtils.decode(encoded), bytes);
+      expect(HexUtils.decode('000A7FFF'), bytes);
+      expect(HexUtils.encode(const <int>[]), '');
+      expect(HexUtils.decode(''), isEmpty);
+    });
+
+    test('decode throws FormatException on odd length or invalid hex', () {
+      expect(() => HexUtils.decode('abc'), throwsFormatException);
+      expect(() => HexUtils.decode('zz'), throwsFormatException);
+    });
+  });
+
+  group('NoteDocument cached accessors', () {
+    test('computes plainText, counts, image ids, and index lookup cleanly', () {
+      final NoteDocument doc = NoteDocument(
+        blocks: const <NoteBlock>[
+          NoteBlock.withId(id: 'b1', text: 'Hello'),
+          NoteBlock.withId(
+            id: 'b2',
+            type: NoteBlockType.image,
+            imageId: 'img-1',
+          ),
+          NoteBlock.withId(id: 'b3', type: NoteBlockType.divider),
+          NoteBlock.withId(id: 'b4', text: 'World'),
+        ],
+      );
+
+      expect(doc.plainText, 'Hello\nWorld');
+      expect(doc.characterCount, 11);
+      expect(doc.imageCount, 1);
+      expect(doc.referencedImageIds, <String>{'img-1'});
+      expect(doc.hasMeaningfulContent, isTrue);
+      expect(doc.indexOfBlock('b1'), 0);
+      expect(doc.indexOfBlock('b2'), 1);
+      expect(doc.indexOfBlock('b4'), 3);
+      expect(doc.indexOfBlock('missing'), -1);
+    });
   });
 }

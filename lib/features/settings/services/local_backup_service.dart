@@ -7,14 +7,16 @@ import 'package:keysi_notes/core/contracts/app_setting_repository.dart';
 import 'package:keysi_notes/core/contracts/backup_file_gateway.dart';
 import 'package:keysi_notes/core/contracts/backup_service.dart';
 import 'package:keysi_notes/core/contracts/calendar_reminder_repository.dart';
+import 'package:keysi_notes/core/contracts/note_media_repository.dart';
 import 'package:keysi_notes/core/contracts/reminder_notification_service.dart';
 import 'package:keysi_notes/core/contracts/time_zone_service.dart';
 import 'package:keysi_notes/core/database/app_database.dart';
 import 'package:keysi_notes/core/security/pin_hasher.dart';
 import 'package:keysi_notes/core/theme/app_theme_mode.dart';
 import 'package:keysi_notes/core/utils/g_date_format.dart';
+import 'package:keysi_notes/core/utils/image_format_utils.dart';
+import 'package:keysi_notes/core/utils/note_document_codec.dart';
 import 'package:keysi_notes/features/calendar/domain/entities/calendar_reminder.dart';
-import 'package:keysi_notes/features/notes/domain/entities/note.dart';
 import 'package:keysi_notes/features/settings/services/backup_crypto_service.dart';
 
 class LocalBackupService implements BackupService {
@@ -24,31 +26,60 @@ class LocalBackupService implements BackupService {
   final ReminderNotificationService _reminderNotificationService;
   final TimeZoneService _timeZoneService;
   final BackupFileGateway _fileGateway;
+  final NoteMediaRepository? _noteMediaRepository;
   final BackupCryptoService _cryptoService;
   final PinHasher _pinHasher;
   final DateTime Function() _clock;
 
-  LocalBackupService({
+  factory LocalBackupService({
     required AppDatabase database,
     required AppSettingRepository appSettingRepository,
     required CalendarReminderRepository calendarReminderRepository,
     required ReminderNotificationService reminderNotificationService,
     required TimeZoneService timeZoneService,
     required BackupFileGateway fileGateway,
+    NoteMediaRepository? noteMediaRepository,
     BackupCryptoService? cryptoService,
     PinHasher? pinHasher,
     DateTime Function()? clock,
+  }) {
+    final PinHasher resolvedPinHasher = pinHasher ?? PinHasher();
+    return LocalBackupService._(
+      database: database,
+      appSettingRepository: appSettingRepository,
+      calendarReminderRepository: calendarReminderRepository,
+      reminderNotificationService: reminderNotificationService,
+      timeZoneService: timeZoneService,
+      fileGateway: fileGateway,
+      noteMediaRepository: noteMediaRepository,
+      pinHasher: resolvedPinHasher,
+      cryptoService:
+          cryptoService ?? BackupCryptoService(pinHasher: resolvedPinHasher),
+      clock: clock ?? DateTime.now,
+    );
+  }
+
+  LocalBackupService._({
+    required AppDatabase database,
+    required AppSettingRepository appSettingRepository,
+    required CalendarReminderRepository calendarReminderRepository,
+    required ReminderNotificationService reminderNotificationService,
+    required TimeZoneService timeZoneService,
+    required BackupFileGateway fileGateway,
+    required NoteMediaRepository? noteMediaRepository,
+    required BackupCryptoService cryptoService,
+    required PinHasher pinHasher,
+    required DateTime Function() clock,
   }) : _database = database,
        _appSettingRepository = appSettingRepository,
        _calendarReminderRepository = calendarReminderRepository,
        _reminderNotificationService = reminderNotificationService,
        _timeZoneService = timeZoneService,
        _fileGateway = fileGateway,
-       _pinHasher = pinHasher ?? PinHasher(),
-       _cryptoService =
-           cryptoService ??
-           BackupCryptoService(pinHasher: pinHasher ?? PinHasher()),
-       _clock = clock ?? DateTime.now;
+       _noteMediaRepository = noteMediaRepository,
+       _pinHasher = pinHasher,
+       _cryptoService = cryptoService,
+       _clock = clock;
 
   @override
   Future<BackupExportResult?> createAndSaveBackup({required String pin}) async {
@@ -86,8 +117,23 @@ class LocalBackupService implements BackupService {
       );
     });
 
+    final Set<String> referencedMediaIds = <String>{};
+    for (final NoteModel note in snapshot.notes) {
+      referencedMediaIds.addAll(
+        NoteDocumentCodec.extractImageIds(note.content),
+      );
+    }
+    final List<NoteMediaBackupEntry> mediaEntries =
+        _noteMediaRepository == null || referencedMediaIds.isEmpty
+        ? const <NoteMediaBackupEntry>[]
+        : await _noteMediaRepository.exportMediaByIds(referencedMediaIds);
+
     final DateTime now = _clock();
-    final Map<String, Object?> payload = _encodeSnapshot(snapshot, now);
+    final Map<String, Object?> payload = _encodeSnapshot(
+      snapshot,
+      mediaEntries,
+      now,
+    );
     final Uint8List encryptedBytes = await _cryptoService.encrypt(
       plaintext: jsonEncode(payload),
       pin: pin,
@@ -159,6 +205,7 @@ class LocalBackupService implements BackupService {
         await _calendarReminderRepository.getReminders();
 
     await _database.transaction(() async {
+      await _database.delete(_database.noteMediaTable).go();
       await _database.delete(_database.notesTable).go();
       await _database.delete(_database.foldersTable).go();
       await _database.delete(_database.calendarRemindersTable).go();
@@ -204,11 +251,17 @@ class LocalBackupService implements BackupService {
       });
     });
 
+    await _noteMediaRepository?.replaceAllMedia(parsed.media);
     await _appSettingRepository.invalidateCache();
     await _timeZoneService.applyTimeZone(parsed.timeZone);
 
-    for (final CalendarReminder existing in existingReminders) {
-      await _reminderNotificationService.cancelReminder(existing.id);
+    if (existingReminders.isNotEmpty) {
+      await Future.wait<void>(
+        existingReminders.map(
+          (CalendarReminder existing) =>
+              _reminderNotificationService.cancelReminder(existing.id),
+        ),
+      );
     }
 
     final List<CalendarReminder> restoredReminders =
@@ -241,6 +294,7 @@ class LocalBackupService implements BackupService {
 
   Map<String, Object?> _encodeSnapshot(
     _RawBackupSnapshot snapshot,
+    List<NoteMediaBackupEntry> mediaEntries,
     DateTime exportedAt,
   ) {
     return <String, Object?>{
@@ -267,7 +321,6 @@ class LocalBackupService implements BackupService {
               SecurityConfig.backupFieldFolderIdKey: note.folderId,
               SecurityConfig.backupFieldTitleKey: note.title,
               SecurityConfig.backupFieldContentKey: note.content,
-              SecurityConfig.backupFieldTypeKey: note.type,
               SecurityConfig.backupFieldIsPinnedKey: note.isPinned,
               SecurityConfig.backupFieldIsPrivateKey: note.isPrivate,
               SecurityConfig.backupFieldCreatedAtKey: note.createdAt
@@ -308,6 +361,21 @@ class LocalBackupService implements BackupService {
         SecurityConfig.backupPayloadThemeModeKey:
             snapshot.themeMode ?? AppThemeMode.system.name,
       },
+      if (mediaEntries.isNotEmpty)
+        SecurityConfig.backupPayloadMediaKey: mediaEntries
+            .map(
+              (NoteMediaBackupEntry entry) => <String, Object?>{
+                SecurityConfig.backupFieldIdKey: entry.id,
+                SecurityConfig.backupFieldNoteIdKey: entry.noteId,
+                SecurityConfig.backupFieldMimeTypeKey: entry.mimeType,
+                SecurityConfig.backupFieldWidthKey: entry.width,
+                SecurityConfig.backupFieldHeightKey: entry.height,
+                SecurityConfig.backupFieldCreatedAtKey: entry.createdAt
+                    .toIso8601String(),
+                SecurityConfig.backupFieldDataKey: base64Encode(entry.bytes),
+              },
+            )
+            .toList(),
     };
   }
 
@@ -362,9 +430,11 @@ class LocalBackupService implements BackupService {
       }
 
       final List<NotesTableCompanion> notes = <NotesTableCompanion>[];
+      final Set<String> noteIds = <String>{};
       for (final Object? item in rawNotes) {
         final Map<String, dynamic> map = _requireMap(item);
         final String id = _requireString(map[SecurityConfig.backupFieldIdKey]);
+        noteIds.add(id);
         final String? rawFolderId = _optionalString(
           map[SecurityConfig.backupFieldFolderIdKey],
         );
@@ -372,10 +442,6 @@ class LocalBackupService implements BackupService {
             rawFolderId != null && folderIds.contains(rawFolderId)
             ? rawFolderId
             : null;
-        final String typeName = _requireString(
-          map[SecurityConfig.backupFieldTypeKey],
-        );
-        final NoteType parsedType = NoteType.values.byName(typeName);
 
         notes.add(
           NotesTableCompanion.insert(
@@ -387,7 +453,6 @@ class LocalBackupService implements BackupService {
             content: Value<String>(
               _optionalString(map[SecurityConfig.backupFieldContentKey]) ?? '',
             ),
-            type: parsedType.name,
             isPinned: Value<bool>(
               _optionalBool(map[SecurityConfig.backupFieldIsPinnedKey]) ??
                   false,
@@ -477,10 +542,16 @@ class LocalBackupService implements BackupService {
         _optionalString(settings[SecurityConfig.backupPayloadThemeModeKey]),
       );
 
+      final List<NoteMediaBackupEntry> media = _decodeMediaEntries(
+        decoded[SecurityConfig.backupPayloadMediaKey],
+        validNoteIds: noteIds,
+      );
+
       return _ParsedBackupPayload(
         folders: folders,
         notes: notes,
         reminders: reminders,
+        media: media,
         pinHash: pinHash,
         timeZone: timeZone,
         themeMode: themeMode,
@@ -549,6 +620,60 @@ class LocalBackupService implements BackupService {
     }
     return DateTime.parse(value);
   }
+
+  List<NoteMediaBackupEntry> _decodeMediaEntries(
+    Object? rawMedia, {
+    required Set<String> validNoteIds,
+  }) {
+    if (rawMedia == null) {
+      return const <NoteMediaBackupEntry>[];
+    }
+    final List<Object?> rawList = _requireList(rawMedia);
+    final List<NoteMediaBackupEntry> entries = <NoteMediaBackupEntry>[];
+
+    for (final Object? item in rawList) {
+      final Map<String, dynamic> map = _requireMap(item);
+      final String id = _requireString(map[SecurityConfig.backupFieldIdKey]);
+      final String? rawNoteId = _optionalString(
+        map[SecurityConfig.backupFieldNoteIdKey],
+      );
+      final String? validNoteId =
+          rawNoteId != null && validNoteIds.contains(rawNoteId)
+          ? rawNoteId
+          : null;
+      final String encodedData = _requireString(
+        map[SecurityConfig.backupFieldDataKey],
+      );
+      final Uint8List bytes = Uint8List.fromList(base64Decode(encodedData));
+      final InspectedImage inspected = ImageFormatUtils.inspect(bytes);
+      final String mimeType =
+          _optionalString(map[SecurityConfig.backupFieldMimeTypeKey]) ??
+          inspected.mimeType;
+      final int? width =
+          _optionalInt(map[SecurityConfig.backupFieldWidthKey]) ??
+          inspected.width;
+      final int? height =
+          _optionalInt(map[SecurityConfig.backupFieldHeightKey]) ??
+          inspected.height;
+      final DateTime createdAt = _requireDateTime(
+        map[SecurityConfig.backupFieldCreatedAtKey],
+      );
+
+      entries.add(
+        NoteMediaBackupEntry(
+          id: id,
+          noteId: validNoteId,
+          mimeType: mimeType,
+          width: width,
+          height: height,
+          bytes: bytes,
+          createdAt: createdAt,
+        ),
+      );
+    }
+
+    return entries;
+  }
 }
 
 class _RawBackupSnapshot {
@@ -573,6 +698,7 @@ class _ParsedBackupPayload {
   final List<FoldersTableCompanion> folders;
   final List<NotesTableCompanion> notes;
   final List<CalendarRemindersTableCompanion> reminders;
+  final List<NoteMediaBackupEntry> media;
   final String? pinHash;
   final String? timeZone;
   final AppThemeMode themeMode;
@@ -581,6 +707,7 @@ class _ParsedBackupPayload {
     required this.folders,
     required this.notes,
     required this.reminders,
+    this.media = const <NoteMediaBackupEntry>[],
     this.pinHash,
     this.timeZone,
     required this.themeMode,

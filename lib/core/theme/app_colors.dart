@@ -32,4 +32,7 @@ class AppColors {
   static const Color darkScrim = Color(0xAD0E070B);
   static const Color darkErrorContainer = Color(0xFF521A2E);
   static const Color darkOnErrorContainer = Color(0xFFFFE0E8);
+
+  static const Color editorHighlightLight = Color(0xFFFFE8A3);
+  static const Color editorHighlightDark = Color(0xFF66512B);
 }

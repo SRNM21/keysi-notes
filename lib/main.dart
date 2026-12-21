@@ -5,13 +5,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:keysi_notes/core/app/app_dependencies.dart';
-import 'package:keysi_notes/core/config/config.dart';
+import 'package:keysi_notes/core/config/app_dimensions.dart';
+import 'package:keysi_notes/core/config/app_strings.dart';
 import 'package:keysi_notes/core/contracts/app_info_service.dart';
 import 'package:keysi_notes/core/contracts/app_setting_repository.dart';
 import 'package:keysi_notes/core/contracts/app_update_service.dart';
 import 'package:keysi_notes/core/contracts/backup_service.dart';
 import 'package:keysi_notes/core/contracts/calendar_reminder_repository.dart';
 import 'package:keysi_notes/core/contracts/folder_repository.dart';
+import 'package:keysi_notes/core/contracts/image_picker_gateway.dart';
+import 'package:keysi_notes/core/contracts/note_media_repository.dart';
 import 'package:keysi_notes/core/contracts/note_repository.dart';
 import 'package:keysi_notes/core/contracts/reminder_notification_service.dart';
 import 'package:keysi_notes/core/contracts/time_zone_service.dart';
@@ -26,6 +29,7 @@ import 'package:keysi_notes/features/folders/bloc/folders_bloc.dart';
 import 'package:keysi_notes/features/folders/domain/usecases/index.dart';
 import 'package:keysi_notes/features/notes/bloc/notes_bloc.dart';
 import 'package:keysi_notes/features/notes/domain/usecases/index.dart';
+import 'package:keysi_notes/features/shared/bloc/note_media_cubit.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -38,6 +42,7 @@ Future<void> main() async {
   final AppThemeMode initialThemeMode = await dependencies.appSettingRepository
       .getThemeMode();
   unawaited(dependencies.initializeNotifications());
+  unawaited(dependencies.cleanupOrphanedMedia());
 
   runApp(
     KeysiNotesApp(
@@ -103,6 +108,12 @@ class _KeysiNotesAppState extends State<KeysiNotesApp> {
         RepositoryProvider<NoteRepository>.value(
           value: widget.dependencies.noteRepository,
         ),
+        RepositoryProvider<NoteMediaRepository>.value(
+          value: widget.dependencies.noteMediaRepository,
+        ),
+        RepositoryProvider<ImagePickerGateway>.value(
+          value: widget.dependencies.imagePickerGateway,
+        ),
         RepositoryProvider<FolderRepository>.value(
           value: widget.dependencies.folderRepository,
         ),
@@ -128,6 +139,11 @@ class _KeysiNotesAppState extends State<KeysiNotesApp> {
       child: MultiBlocProvider(
         providers: <BlocProvider<dynamic>>[
           BlocProvider<AppUpdateCubit>.value(value: _appUpdateCubit),
+          BlocProvider<NoteMediaCubit>(
+            create: (BuildContext context) => NoteMediaCubit(
+              mediaRepository: context.read<NoteMediaRepository>(),
+            ),
+          ),
           BlocProvider<ThemeCubit>(
             create: (BuildContext context) {
               final ThemeCubit cubit = ThemeCubit(
@@ -176,7 +192,7 @@ class _KeysiNotesAppState extends State<KeysiNotesApp> {
           builder: (BuildContext context, AppThemeMode themeMode) {
             return MaterialApp.router(
               scaffoldMessengerKey: Messenger.scaffoldMessengerKey,
-              title: Config.homePageHeaderTitle,
+              title: AppStrings.appTitle,
               debugShowCheckedModeBanner: false,
               theme: AppTheme.lightTheme,
               darkTheme: AppTheme.darkTheme,

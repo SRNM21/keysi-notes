@@ -465,11 +465,7 @@ void main() {
           tester.view.resetDevicePixelRatio();
         });
 
-        await noteRepository.addNote(
-          'Unique Backup Note',
-          'Remember this',
-          NoteType.text,
-        );
+        await noteRepository.addNote('Unique Backup Note', 'Remember this');
         await appSettingRepository.setTimeZone('Europe/London');
         await appSettingRepository.setThemeMode(AppThemeMode.dark);
 
@@ -578,11 +574,7 @@ void main() {
           tester.view.resetDevicePixelRatio();
         });
 
-        await noteRepository.addNote(
-          'Old Backup Note',
-          'Created under 0000',
-          NoteType.text,
-        );
+        await noteRepository.addNote('Old Backup Note', 'Created under 0000');
         await tester.runAsync(
           () => backupService.createAndSaveBackup(pin: '0000'),
         );
@@ -598,7 +590,6 @@ void main() {
         await noteRepository.addNote(
           'Current Protected Note',
           'Must not be overwritten without PIN',
-          NoteType.text,
         );
         await tester.runAsync(() => appSettingRepository.setPin('2468'));
 

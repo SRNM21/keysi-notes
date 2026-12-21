@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:keysi_notes/core/config/app_dimensions.dart';
+import 'package:keysi_notes/core/config/app_strings.dart';
 import 'package:keysi_notes/core/extensions/theme.dart';
 import 'package:keysi_notes/core/style/app_style.dart';
 
@@ -79,27 +80,32 @@ class KeysiDialog {
     );
   }
 
-  static Future<void> showBottom({
+  static Future<T?> showFullScreenDialog<T>({
     required BuildContext context,
-    required Widget child,
+    required WidgetBuilder builder,
     bool isDismissible = true,
-    Color? backgroundColor,
-  }) async {
-    await showModalSheet<void>(
+    String barrierLabel = AppStrings.closeTooltip,
+    Duration transitionDuration = AppDimensions.shortAnimationDuration,
+  }) {
+    return showGeneralDialog<T>(
       context: context,
-      isDismissible: isDismissible,
-      backgroundColor: backgroundColor,
-      builder: (BuildContext sheetContext) {
-        final double bottomInset = MediaQuery.viewInsetsOf(sheetContext).bottom;
-
-        return SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            padding: EdgeInsets.only(bottom: bottomInset + AppStyle.s5),
-            child: child,
-          ),
-        );
-      },
+      barrierDismissible: isDismissible,
+      barrierLabel: barrierLabel,
+      barrierColor: context.colors.scrim,
+      transitionDuration: transitionDuration,
+      pageBuilder:
+          (
+            BuildContext dialogContext,
+            Animation<double> animation,
+            Animation<double> secondaryAnimation,
+          ) => builder(dialogContext),
+      transitionBuilder:
+          (
+            BuildContext dialogContext,
+            Animation<double> animation,
+            Animation<double> secondaryAnimation,
+            Widget child,
+          ) => FadeTransition(opacity: animation, child: child),
     );
   }
 }

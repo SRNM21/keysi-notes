@@ -16,7 +16,6 @@ class NotesTable extends Table {
 
   TextColumn get title => text().withDefault(const Constant<String>(''))();
   TextColumn get content => text().withDefault(const Constant<String>(''))();
-  TextColumn get type => text()();
   BoolColumn get isPinned =>
       boolean().withDefault(const Constant<bool>(false))();
   BoolColumn get isPrivate =>

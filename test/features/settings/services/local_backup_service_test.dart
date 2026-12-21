@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +10,7 @@ import 'package:keysi_notes/core/contracts/backup_file_gateway.dart';
 import 'package:keysi_notes/core/contracts/backup_service.dart';
 import 'package:keysi_notes/core/contracts/calendar_reminder_repository.dart';
 import 'package:keysi_notes/core/contracts/folder_repository.dart';
+import 'package:keysi_notes/core/contracts/note_media_repository.dart';
 import 'package:keysi_notes/core/contracts/note_repository.dart';
 import 'package:keysi_notes/core/contracts/reminder_notification_service.dart';
 import 'package:keysi_notes/core/database/app_database.dart';
@@ -14,15 +18,22 @@ import 'package:keysi_notes/core/database/daos/app_setting_dao.dart';
 import 'package:keysi_notes/core/database/daos/calendar_reminder_dao.dart';
 import 'package:keysi_notes/core/database/daos/folder_dao.dart';
 import 'package:keysi_notes/core/database/daos/note_dao.dart';
+import 'package:keysi_notes/core/database/daos/note_media_dao.dart';
 import 'package:keysi_notes/core/database/repositories/app_setting_repository_impl.dart';
 import 'package:keysi_notes/core/database/repositories/calendar_reminder_repository_impl.dart';
 import 'package:keysi_notes/core/database/repositories/folder_repository_impl.dart';
+import 'package:keysi_notes/core/database/repositories/note_media_repository_impl.dart';
 import 'package:keysi_notes/core/database/repositories/note_repository_impl.dart';
+import 'package:keysi_notes/core/security/media_crypto_service.dart';
 import 'package:keysi_notes/core/security/pin_hasher.dart';
 import 'package:keysi_notes/core/theme/app_theme_mode.dart';
+import 'package:keysi_notes/core/utils/note_document_codec.dart';
 import 'package:keysi_notes/features/calendar/domain/entities/calendar_reminder.dart';
 import 'package:keysi_notes/features/folders/domain/entities/folder.dart';
 import 'package:keysi_notes/features/notes/domain/entities/note.dart';
+import 'package:keysi_notes/features/notes/domain/entities/note_block.dart';
+import 'package:keysi_notes/features/notes/domain/entities/note_document.dart';
+import 'package:keysi_notes/features/notes/domain/types/note_block_type.dart';
 import 'package:keysi_notes/features/settings/services/app_time_zone_service.dart';
 import 'package:keysi_notes/features/settings/services/backup_crypto_service.dart';
 import 'package:keysi_notes/features/settings/services/local_backup_service.dart';
@@ -145,13 +156,11 @@ void main() {
         final String publicNoteId = await noteRepository.addNote(
           'Grocery List',
           'Milk and Eggs',
-          NoteType.text,
           folderId: folderId,
         );
         final String privateNoteId = await noteRepository.addNote(
           'Secret Diary',
           'Top secret text',
-          NoteType.text,
           folderId: folderId,
         );
         await noteRepository.hideNotes(<String>[privateNoteId]);
@@ -195,7 +204,6 @@ void main() {
         await noteRepository.addNote(
           'Temporary Note',
           'Should be replaced',
-          NoteType.text,
           folderId: tempFolderId,
         );
         await calendarReminderRepository.addReminder(
@@ -277,12 +285,12 @@ void main() {
     test(
       'failed restore with wrong PIN leaves existing database intact',
       () async {
-        await noteRepository.addNote('Original', 'Keep me', NoteType.text);
+        await noteRepository.addNote('Original', 'Keep me');
 
         await backupService.createAndSaveBackup(pin: '1234');
         final Uint8List backupBytes = fileGateway.savedBytes!;
 
-        await noteRepository.addNote('Current', 'Still here', NoteType.text);
+        await noteRepository.addNote('Current', 'Still here');
 
         await expectLater(
           () => backupService.restoreBackup(bytes: backupBytes, pin: '9999'),
@@ -291,6 +299,226 @@ void main() {
 
         final List<Note> notes = await noteRepository.getPublicNotes();
         expect(notes, hasLength(2));
+      },
+    );
+
+    test(
+      'exports and restores note images across different local encryption keys',
+      () async {
+        final Directory sourceMediaDir = await Directory.systemTemp.createTemp(
+          'keysi_backup_src_',
+        );
+        final Directory restoredMediaDir = await Directory.systemTemp
+            .createTemp('keysi_backup_dst_');
+        addTearDown(() async {
+          if (await sourceMediaDir.exists()) {
+            await sourceMediaDir.delete(recursive: true);
+          }
+          if (await restoredMediaDir.exists()) {
+            await restoredMediaDir.delete(recursive: true);
+          }
+        });
+
+        final Uint8List validPng = Uint8List.fromList(<int>[
+          0x89,
+          0x50,
+          0x4E,
+          0x47,
+          0x0D,
+          0x0A,
+          0x1A,
+          0x0A,
+          0x00,
+          0x00,
+          0x00,
+          0x0D,
+          0x49,
+          0x48,
+          0x44,
+          0x52,
+          0x00,
+          0x00,
+          0x00,
+          0x01,
+          0x00,
+          0x00,
+          0x00,
+          0x01,
+          0x08,
+          0x06,
+          0x00,
+          0x00,
+          0x00,
+          0x1F,
+          0x15,
+          0xC4,
+          0x89,
+          0x00,
+          0x00,
+          0x00,
+          0x0A,
+          0x49,
+          0x44,
+          0x41,
+          0x54,
+          0x78,
+          0x9C,
+          0x63,
+          0x00,
+          0x01,
+          0x00,
+          0x00,
+          0x05,
+          0x00,
+          0x01,
+          0x0D,
+          0x0A,
+          0x2D,
+          0xB4,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x49,
+          0x45,
+          0x4E,
+          0x44,
+          0xAE,
+          0x42,
+          0x60,
+          0x82,
+        ]);
+
+        final NoteDao noteDao = NoteDao(db);
+        final NoteMediaDao mediaDao = NoteMediaDao(db);
+        final NoteMediaRepositoryImpl sourceMediaRepo = NoteMediaRepositoryImpl(
+          mediaDao: mediaDao,
+          noteDao: noteDao,
+          cryptoService: MediaCryptoService(
+            masterKeyProvider: () async =>
+                List<int>.generate(32, (int i) => i + 1),
+          ),
+          directoryProvider: () async => sourceMediaDir,
+        );
+
+        final NoteMedia savedMedia = await sourceMediaRepo.saveImage(
+          bytes: validPng,
+        );
+        final String noteId = await noteRepository.addNote(
+          'Photo Note',
+          NoteDocumentCodec.encode(
+            NoteDocument(
+              blocks: <NoteBlock>[
+                NoteBlock(
+                  type: NoteBlockType.image,
+                  imageId: savedMedia.id,
+                  imageWidth: 1,
+                  imageHeight: 1,
+                ),
+              ],
+            ),
+          ),
+        );
+        await sourceMediaRepo.syncNoteMedia(
+          noteId: noteId,
+          referencedMediaIds: <String>{savedMedia.id},
+        );
+
+        final PinHasher pinHasher = PinHasher();
+        final LocalBackupService exportService = LocalBackupService(
+          database: db,
+          appSettingRepository: appSettingRepository,
+          calendarReminderRepository: calendarReminderRepository,
+          reminderNotificationService: notificationService,
+          timeZoneService: timeZoneService,
+          fileGateway: fileGateway,
+          noteMediaRepository: sourceMediaRepo,
+          cryptoService: BackupCryptoService(
+            pinHasher: pinHasher,
+            iterations: SecurityConfig.pbkdf2MinIterations,
+          ),
+          pinHasher: pinHasher,
+        );
+
+        await exportService.createAndSaveBackup(pin: '1234');
+        final Uint8List backupBytes = fileGateway.savedBytes!;
+
+        final NoteMediaRepositoryImpl targetMediaRepo = NoteMediaRepositoryImpl(
+          mediaDao: mediaDao,
+          noteDao: noteDao,
+          cryptoService: MediaCryptoService(
+            masterKeyProvider: () async =>
+                List<int>.generate(32, (int i) => 255 - i),
+          ),
+          directoryProvider: () async => restoredMediaDir,
+        );
+        final LocalBackupService restoreService = LocalBackupService(
+          database: db,
+          appSettingRepository: appSettingRepository,
+          calendarReminderRepository: calendarReminderRepository,
+          reminderNotificationService: notificationService,
+          timeZoneService: timeZoneService,
+          fileGateway: fileGateway,
+          noteMediaRepository: targetMediaRepo,
+          cryptoService: BackupCryptoService(
+            pinHasher: pinHasher,
+            iterations: SecurityConfig.pbkdf2MinIterations,
+          ),
+          pinHasher: pinHasher,
+        );
+
+        await restoreService.restoreBackup(bytes: backupBytes, pin: '1234');
+
+        final Uint8List? restoredBytes = await targetMediaRepo.loadImageBytes(
+          savedMedia.id,
+        );
+        expect(restoredBytes, equals(validPng));
+      },
+    );
+
+    test(
+      'restores backup payloads that still include a legacy note type field',
+      () async {
+        final BackupCryptoService cryptoService = BackupCryptoService(
+          pinHasher: PinHasher(),
+          iterations: SecurityConfig.pbkdf2MinIterations,
+        );
+        final String nowIso = DateTime(2026, 12, 14, 9, 30).toIso8601String();
+        final Map<String, Object?> payload = <String, Object?>{
+          SecurityConfig.backupPayloadExportedAtKey: nowIso,
+          SecurityConfig.backupPayloadFoldersKey: const <Object?>[],
+          SecurityConfig.backupPayloadNotesKey: <Map<String, Object?>>[
+            <String, Object?>{
+              SecurityConfig.backupFieldIdKey: 'legacy-note-1',
+              SecurityConfig.backupFieldFolderIdKey: null,
+              SecurityConfig.backupFieldTitleKey: 'From Older Backup',
+              SecurityConfig.backupFieldContentKey: 'Still restored cleanly',
+              'type': 'text',
+              SecurityConfig.backupFieldIsPinnedKey: false,
+              SecurityConfig.backupFieldIsPrivateKey: false,
+              SecurityConfig.backupFieldCreatedAtKey: nowIso,
+              SecurityConfig.backupFieldUpdatedAtKey: nowIso,
+            },
+          ],
+          SecurityConfig.backupPayloadRemindersKey: const <Object?>[],
+          SecurityConfig.backupPayloadSettingsKey: const <String, Object?>{},
+        };
+
+        final Uint8List encrypted = await cryptoService.encrypt(
+          plaintext: jsonEncode(payload),
+          pin: '1234',
+        );
+
+        final BackupRestoreSummary summary = await backupService.restoreBackup(
+          bytes: encrypted,
+          pin: '1234',
+        );
+        expect(summary.noteCount, 1);
+
+        final List<Note> restored = await noteRepository.getPublicNotes();
+        expect(restored, hasLength(1));
+        expect(restored.first.title, 'From Older Backup');
+        expect(restored.first.content, 'Still restored cleanly');
       },
     );
   });

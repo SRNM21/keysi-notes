@@ -6,17 +6,17 @@ import 'package:keysi_notes/core/config/app_strings.dart';
 import 'package:keysi_notes/core/extensions/int.dart';
 import 'package:keysi_notes/core/extensions/theme.dart';
 import 'package:keysi_notes/core/style/app_style.dart';
-import 'package:keysi_notes/core/utils/checklist_converter.dart';
 import 'package:keysi_notes/core/utils/g_date_format.dart';
+import 'package:keysi_notes/core/utils/note_document_codec.dart';
 import 'package:keysi_notes/features/notes/bloc/notes_bloc.dart';
-import 'package:keysi_notes/features/notes/domain/entities/checklist_item.dart';
 import 'package:keysi_notes/features/notes/domain/entities/note.dart';
+import 'package:keysi_notes/features/notes/domain/entities/note_document.dart';
 import 'package:keysi_notes/features/shared/utils/note_utils.dart';
-import 'package:keysi_notes/features/shared/views/components/checklist_item_row.dart';
 import 'package:keysi_notes/features/shared/views/components/item_checker.dart';
 import 'package:keysi_notes/features/shared/views/components/item_pin_indicator.dart';
 import 'package:keysi_notes/features/shared/views/components/item_selection_indicator.dart';
 import 'package:keysi_notes/features/shared/views/components/keysi_cards.dart';
+import 'package:keysi_notes/features/shared/views/components/note_document_preview.dart';
 import 'package:keysi_notes/features/shared/views/components/note_folder_badge.dart';
 
 class NoteItem extends StatelessWidget {
@@ -49,7 +49,7 @@ class NoteItem extends StatelessWidget {
         isSelected ?? (state?.selectedIds.contains(note.id) ?? false);
     final bool selectionMode =
         isSelectionMode ?? (state?.isSelectionMode ?? false);
-    final Widget? preview = _buildPreviewContent(note);
+    final NoteDocument? previewDocument = _resolvePreviewDocument();
 
     return ItemPinIndicator(
       isPinned: note.isPinned,
@@ -67,7 +67,8 @@ class NoteItem extends StatelessWidget {
               if (showFolderLabel && folderName != null)
                 NoteFolderBadge(folderName: folderName!),
               _NoteItemTitle(title: note.title),
-              if (preview != null) ClipRect(child: preview),
+              if (previewDocument != null)
+                ClipRect(child: NoteDocumentPreview(document: previewDocument)),
               _NoteItemFooter(
                 updatedAt: note.updatedAt,
                 isSelectionMode: selectionMode,
@@ -81,20 +82,13 @@ class NoteItem extends StatelessWidget {
     );
   }
 
-  Widget? _buildPreviewContent(Note note) {
-    if (note.type == NoteType.list) {
-      final List<ChecklistItem> items = ChecklistConverter.decode(note.content);
-      if (items.isEmpty) {
-        return null;
-      }
-      return _ChecklistPreview(items: items);
+  NoteDocument? _resolvePreviewDocument() {
+    if (note.content.isEmpty) {
+      return null;
     }
 
-    if (note.content.isNotEmpty) {
-      return _NoteTextPreview(content: note.content);
-    }
-
-    return null;
+    final NoteDocument document = NoteDocumentCodec.decode(note.content);
+    return document.hasMeaningfulContent ? document : null;
   }
 
   void _handleTap(BuildContext context, bool selectionMode) {
@@ -108,6 +102,7 @@ class NoteItem extends StatelessWidget {
       return;
     }
 
+    FocusManager.instance.primaryFocus?.unfocus();
     context.push(NoteUtils.editRoute(note));
   }
 
@@ -139,50 +134,6 @@ class _NoteItemTitle extends StatelessWidget {
       style: context.textTheme.titleSmall,
       maxLines: AppDimensions.previewMaxTitleLines,
       overflow: TextOverflow.ellipsis,
-    );
-  }
-}
-
-class _NoteTextPreview extends StatelessWidget {
-  final String content;
-
-  const _NoteTextPreview({required this.content});
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      content,
-      style: context.textTheme.bodySmall,
-      maxLines: AppDimensions.previewMaxNoteLines,
-      overflow: TextOverflow.ellipsis,
-    );
-  }
-}
-
-class _ChecklistPreview extends StatelessWidget {
-  final List<ChecklistItem> items;
-
-  const _ChecklistPreview({required this.items});
-
-  @override
-  Widget build(BuildContext context) {
-    final bool hasMoreItems = items.length > AppDimensions.previewMaxListItems;
-    final List<ChecklistItem> visibleItems = hasMoreItems
-        ? items.take(AppDimensions.previewMaxListItems).toList()
-        : items;
-
-    return Column(
-      spacing: AppStyle.s2,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        ...visibleItems.map(
-          (ChecklistItem item) =>
-              ChecklistItemRow(key: ValueKey<String>(item.id), item: item),
-        ),
-        if (hasMoreItems)
-          Text(AppStrings.ellipsis, style: context.textTheme.labelSmall),
-      ],
     );
   }
 }

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:keysi_notes/core/style/app_style.dart';
 
@@ -27,8 +25,6 @@ class AppDimensions {
   static const Curve scrollAnimationCurve = Curves.easeOut;
   static const Curve calendarPageCurve = Curves.easeInOut;
   static const Curve shakeCurve = Curves.easeInOut;
-  static const Curve fabAnimationCurve = Curves.easeOutBack;
-  static const Curve fabReverseCurve = Curves.easeInBack;
   static const Curve pinDotAnimationCurve = Curves.easeOut;
 
   static const double spacingCompact = 6;
@@ -41,7 +37,6 @@ class AppDimensions {
   static const double iconBoxSize = 40;
   static const double listButtonMinHeight = 48;
   static const double selectableTileMinHeight = 48;
-  static const double fabIconRotationAngle = -math.pi / 4;
 
   static const double borderWidthThin = 1;
   static const double borderWidthSubtle = 1.2;
@@ -57,6 +52,7 @@ class AppDimensions {
   static const double dividerHeight = 1;
   static const double pillRadiusValue = 999;
 
+  static const double alphaTransparent = 0;
   static const double alphaHoverOverlay = 0.06;
   static const double alphaFocusOverlay = 0.08;
   static const double alphaPressedOverlay = 0.1;
@@ -70,7 +66,6 @@ class AppDimensions {
   static const double alphaSelectionHighlight = 0.3;
   static const double alphaErrorBorder = 0.3;
   static const double alphaErrorBorderDark = 0.65;
-  static const double alphaFabItemBorder = 0.35;
   static const double alphaPressedDark = 0.38;
   static const double alphaYearDivider = 0.4;
   static const double alphaDisabled = 0.45;
@@ -87,10 +82,8 @@ class AppDimensions {
   static const double alphaOutlineFocus = 0.9;
   static const double alphaHoverFill = 0.92;
 
-  static const double selectionHeaderHeight = AppStyle.s12;
   static const double bottomActionBarHeight = AppStyle.s11;
   static const double simpleHeaderHeight = AppStyle.s11;
-  static const double headerActionPlaceholderWidth = AppStyle.s10;
   static const double navigationBarHeight = 72;
   static const double sidebarWidth = 300;
   static const double dragHandleWidth = 44;
@@ -120,11 +113,49 @@ class AppDimensions {
   static const double folderItemHeight = 50;
   static const double buttonMinHeightMedium = 44;
 
-  static const double fabSizeClosed = 72;
-  static const double fabSizeOpen = 48;
-  static const double fabRadiusClosed = AppStyle.s7;
-  static const double fabRadiusOpen = AppStyle.s8;
-  static const double fabSlideBeginX = 0.5;
+  static const double fabSize = 72;
+  static const double editorToolbarHeight = 58;
+  static const double editorToolbarMaxWidth = 560;
+  static const double editorToolbarButtonSize = 48;
+  static const double editorToolbarButtonVisualWidth = 42;
+  static const double editorToolbarButtonVisualHeight = 40;
+  static const double editorToolbarFormatTriggerWidth = 72;
+  static const double editorToolbarActiveDotSize = 6;
+  static const double editorToolbarFadeWidth = 20;
+  static const double editorToolbarDividerHeight = 24;
+  static const double editorToolbarTooltipOffset = 40;
+  static const double editorToolbarTransitionSlideOffset = 0.04;
+  static const double editorHeaderActionSize = 44;
+  static const double editorIndentStep = 24;
+  static const int editorMaxIndentLevel = 4;
+  static const double editorDividerHeight = 20;
+  static const double editorDividerThickness = 1.5;
+  static const double editorQuoteBarWidth = 3;
+  static const double editorListMarkerMinWidth = 24;
+  static const double editorImageMaxHeight = 360;
+  static const double editorImageMinHeight = 120;
+  static const double editorImageFallbackAspectRatio = 4 / 3;
+  static const double editorImageMinAspectRatio = 0.65;
+  static const double editorImageFullScale = 1;
+  static const double editorImageMinimizedScale = 0.5;
+  static const double editorImageActionButtonSize = 36;
+  static const double previewImageHeight = 132;
+  static const int previewImageCacheWidth = 720;
+  static const double lightboxMinScale = 1;
+  static const double lightboxRubberBandMinScale = 0.75;
+  static const double lightboxMaxScale = 5;
+  static const double lightboxDoubleTapScale = 2.5;
+  static const double lightboxZoomResetThreshold = 1.05;
+  static const double lightboxScrollScaleDivisor = 300;
+  static const int maxNoteImageBytes = 15 * 1024 * 1024;
+  static const int noteMediaMemoryCacheMaxEntries = 24;
+  static const int noteMediaMemoryCacheMaxBytes = 32 * 1024 * 1024;
+  static const int editorDocSchemaVersion = 1;
+  static const int docCacheMaxEntries = 256;
+  static const int maxUndoHistoryEntries = 100;
+  static const Duration undoCoalesceDuration = Duration(milliseconds: 800);
+  static const int utf16LowSurrogateMin = 0xDC00;
+  static const int utf16LowSurrogateMax = 0xDFFF;
 
   static const int previewMaxTitleLines = 1;
   static const int previewMaxListItems = 4;
@@ -134,9 +165,7 @@ class AppDimensions {
   static const int folderDeleteCountdownSeconds = 5;
   static const int reminderTitleMaxLines = 3;
 
-  static const EdgeInsets noteEditorHorizontalPadding = EdgeInsets.symmetric(
-    horizontal: -5,
-  );
+  static const EdgeInsets noteEditorHorizontalPadding = EdgeInsets.zero;
 
   static const double pinRibbonRotationAngle = 0.25;
   static const double checkerIconSize = 14;
@@ -231,7 +260,6 @@ class AppDimensions {
 
   static const double scrollAlignmentCenter = 0.5;
   static const int loggerStackFrameIndex = 2;
-  static const int checklistCacheMaxEntries = 256;
 
   static const double appUpdateProgressBarHeight = 8;
   static const int appUpdateDownloadProgressMinDeltaBytes = 65536;

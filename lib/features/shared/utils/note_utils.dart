@@ -1,6 +1,5 @@
 import 'package:keysi_notes/core/config/app_routes.dart';
-import 'package:keysi_notes/core/utils/checklist_converter.dart';
-import 'package:keysi_notes/features/notes/domain/entities/checklist_item.dart';
+import 'package:keysi_notes/core/utils/note_document_codec.dart';
 import 'package:keysi_notes/features/notes/domain/entities/note.dart';
 
 class NoteUtils {
@@ -21,16 +20,7 @@ class NoteUtils {
   }
 
   static String searchableContent(Note note) {
-    if (note.type != NoteType.list || note.content.isEmpty) {
-      return note.content;
-    }
-
-    final List<ChecklistItem> items = ChecklistConverter.decode(note.content);
-    if (items.isEmpty) {
-      return note.content;
-    }
-
-    return items.map((ChecklistItem item) => item.text).join(' ');
+    return NoteDocumentCodec.extractPlainText(note.content);
   }
 
   static List<Note> filter({
@@ -39,6 +29,9 @@ class NoteUtils {
     required String query,
   }) {
     final String normalizedQuery = query.trim().toLowerCase();
+    if (folderId == null && normalizedQuery.isEmpty) {
+      return List<Note>.of(notes, growable: false);
+    }
 
     return notes
         .where((Note note) {
@@ -57,20 +50,33 @@ class NoteUtils {
   }
 
   static int countMatches({required Note note, required String query}) {
-    final String normalizedQuery = query.trim().toLowerCase();
+    if (query.isEmpty) {
+      return 0;
+    }
 
+    final String normalizedQuery = query.trim().toLowerCase();
     if (normalizedQuery.isEmpty) {
       return 0;
     }
 
-    final String text = '${note.title} ${searchableContent(note)}'
-        .toLowerCase();
+    int count = _countInText(note.title, normalizedQuery);
+    if (note.content.isNotEmpty) {
+      count += _countInText(searchableContent(note), normalizedQuery);
+    }
+    return count;
+  }
+
+  static int _countInText(String source, String normalizedQuery) {
+    if (source.isEmpty) {
+      return 0;
+    }
+
+    final String lower = source.toLowerCase();
     int count = 0;
     int start = 0;
 
     while (true) {
-      final int index = text.indexOf(normalizedQuery, start);
-
+      final int index = lower.indexOf(normalizedQuery, start);
       if (index == -1) {
         return count;
       }
@@ -80,5 +86,5 @@ class NoteUtils {
     }
   }
 
-  static String editRoute(Note note) => AppRoutes.editNote(note.type, note.id);
+  static String editRoute(Note note) => AppRoutes.editNote(note.id);
 }

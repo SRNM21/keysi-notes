@@ -413,15 +413,6 @@ class $NotesTableTable extends NotesTable
     requiredDuringInsert: false,
     defaultValue: const Constant<String>(''),
   );
-  static const VerificationMeta _typeMeta = const VerificationMeta('type');
-  @override
-  late final GeneratedColumn<String> type = GeneratedColumn<String>(
-    'type',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
   static const VerificationMeta _isPinnedMeta = const VerificationMeta(
     'isPinned',
   );
@@ -480,7 +471,6 @@ class $NotesTableTable extends NotesTable
     folderId,
     title,
     content,
-    type,
     isPinned,
     isPrivate,
     createdAt,
@@ -520,14 +510,6 @@ class $NotesTableTable extends NotesTable
         _contentMeta,
         content.isAcceptableOrUnknown(data['content']!, _contentMeta),
       );
-    }
-    if (data.containsKey('type')) {
-      context.handle(
-        _typeMeta,
-        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_typeMeta);
     }
     if (data.containsKey('is_pinned')) {
       context.handle(
@@ -582,10 +564,6 @@ class $NotesTableTable extends NotesTable
         DriftSqlType.string,
         data['${effectivePrefix}content'],
       )!,
-      type: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}type'],
-      )!,
       isPinned: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_pinned'],
@@ -616,7 +594,6 @@ class NoteModel extends DataClass implements Insertable<NoteModel> {
   final String? folderId;
   final String title;
   final String content;
-  final String type;
   final bool isPinned;
   final bool isPrivate;
   final DateTime createdAt;
@@ -626,7 +603,6 @@ class NoteModel extends DataClass implements Insertable<NoteModel> {
     this.folderId,
     required this.title,
     required this.content,
-    required this.type,
     required this.isPinned,
     required this.isPrivate,
     required this.createdAt,
@@ -641,7 +617,6 @@ class NoteModel extends DataClass implements Insertable<NoteModel> {
     }
     map['title'] = Variable<String>(title);
     map['content'] = Variable<String>(content);
-    map['type'] = Variable<String>(type);
     map['is_pinned'] = Variable<bool>(isPinned);
     map['is_private'] = Variable<bool>(isPrivate);
     map['created_at'] = Variable<DateTime>(createdAt);
@@ -657,7 +632,6 @@ class NoteModel extends DataClass implements Insertable<NoteModel> {
           : Value(folderId),
       title: Value(title),
       content: Value(content),
-      type: Value(type),
       isPinned: Value(isPinned),
       isPrivate: Value(isPrivate),
       createdAt: Value(createdAt),
@@ -675,7 +649,6 @@ class NoteModel extends DataClass implements Insertable<NoteModel> {
       folderId: serializer.fromJson<String?>(json['folderId']),
       title: serializer.fromJson<String>(json['title']),
       content: serializer.fromJson<String>(json['content']),
-      type: serializer.fromJson<String>(json['type']),
       isPinned: serializer.fromJson<bool>(json['isPinned']),
       isPrivate: serializer.fromJson<bool>(json['isPrivate']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -690,7 +663,6 @@ class NoteModel extends DataClass implements Insertable<NoteModel> {
       'folderId': serializer.toJson<String?>(folderId),
       'title': serializer.toJson<String>(title),
       'content': serializer.toJson<String>(content),
-      'type': serializer.toJson<String>(type),
       'isPinned': serializer.toJson<bool>(isPinned),
       'isPrivate': serializer.toJson<bool>(isPrivate),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -703,7 +675,6 @@ class NoteModel extends DataClass implements Insertable<NoteModel> {
     Value<String?> folderId = const Value.absent(),
     String? title,
     String? content,
-    String? type,
     bool? isPinned,
     bool? isPrivate,
     DateTime? createdAt,
@@ -713,7 +684,6 @@ class NoteModel extends DataClass implements Insertable<NoteModel> {
     folderId: folderId.present ? folderId.value : this.folderId,
     title: title ?? this.title,
     content: content ?? this.content,
-    type: type ?? this.type,
     isPinned: isPinned ?? this.isPinned,
     isPrivate: isPrivate ?? this.isPrivate,
     createdAt: createdAt ?? this.createdAt,
@@ -725,7 +695,6 @@ class NoteModel extends DataClass implements Insertable<NoteModel> {
       folderId: data.folderId.present ? data.folderId.value : this.folderId,
       title: data.title.present ? data.title.value : this.title,
       content: data.content.present ? data.content.value : this.content,
-      type: data.type.present ? data.type.value : this.type,
       isPinned: data.isPinned.present ? data.isPinned.value : this.isPinned,
       isPrivate: data.isPrivate.present ? data.isPrivate.value : this.isPrivate,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
@@ -740,7 +709,6 @@ class NoteModel extends DataClass implements Insertable<NoteModel> {
           ..write('folderId: $folderId, ')
           ..write('title: $title, ')
           ..write('content: $content, ')
-          ..write('type: $type, ')
           ..write('isPinned: $isPinned, ')
           ..write('isPrivate: $isPrivate, ')
           ..write('createdAt: $createdAt, ')
@@ -755,7 +723,6 @@ class NoteModel extends DataClass implements Insertable<NoteModel> {
     folderId,
     title,
     content,
-    type,
     isPinned,
     isPrivate,
     createdAt,
@@ -769,7 +736,6 @@ class NoteModel extends DataClass implements Insertable<NoteModel> {
           other.folderId == this.folderId &&
           other.title == this.title &&
           other.content == this.content &&
-          other.type == this.type &&
           other.isPinned == this.isPinned &&
           other.isPrivate == this.isPrivate &&
           other.createdAt == this.createdAt &&
@@ -781,7 +747,6 @@ class NotesTableCompanion extends UpdateCompanion<NoteModel> {
   final Value<String?> folderId;
   final Value<String> title;
   final Value<String> content;
-  final Value<String> type;
   final Value<bool> isPinned;
   final Value<bool> isPrivate;
   final Value<DateTime> createdAt;
@@ -792,7 +757,6 @@ class NotesTableCompanion extends UpdateCompanion<NoteModel> {
     this.folderId = const Value.absent(),
     this.title = const Value.absent(),
     this.content = const Value.absent(),
-    this.type = const Value.absent(),
     this.isPinned = const Value.absent(),
     this.isPrivate = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -804,14 +768,12 @@ class NotesTableCompanion extends UpdateCompanion<NoteModel> {
     this.folderId = const Value.absent(),
     this.title = const Value.absent(),
     this.content = const Value.absent(),
-    required String type,
     this.isPinned = const Value.absent(),
     this.isPrivate = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
-       type = Value(type),
        createdAt = Value(createdAt),
        updatedAt = Value(updatedAt);
   static Insertable<NoteModel> custom({
@@ -819,7 +781,6 @@ class NotesTableCompanion extends UpdateCompanion<NoteModel> {
     Expression<String>? folderId,
     Expression<String>? title,
     Expression<String>? content,
-    Expression<String>? type,
     Expression<bool>? isPinned,
     Expression<bool>? isPrivate,
     Expression<DateTime>? createdAt,
@@ -831,7 +792,6 @@ class NotesTableCompanion extends UpdateCompanion<NoteModel> {
       if (folderId != null) 'folder_id': folderId,
       if (title != null) 'title': title,
       if (content != null) 'content': content,
-      if (type != null) 'type': type,
       if (isPinned != null) 'is_pinned': isPinned,
       if (isPrivate != null) 'is_private': isPrivate,
       if (createdAt != null) 'created_at': createdAt,
@@ -845,7 +805,6 @@ class NotesTableCompanion extends UpdateCompanion<NoteModel> {
     Value<String?>? folderId,
     Value<String>? title,
     Value<String>? content,
-    Value<String>? type,
     Value<bool>? isPinned,
     Value<bool>? isPrivate,
     Value<DateTime>? createdAt,
@@ -857,7 +816,6 @@ class NotesTableCompanion extends UpdateCompanion<NoteModel> {
       folderId: folderId ?? this.folderId,
       title: title ?? this.title,
       content: content ?? this.content,
-      type: type ?? this.type,
       isPinned: isPinned ?? this.isPinned,
       isPrivate: isPrivate ?? this.isPrivate,
       createdAt: createdAt ?? this.createdAt,
@@ -880,9 +838,6 @@ class NotesTableCompanion extends UpdateCompanion<NoteModel> {
     }
     if (content.present) {
       map['content'] = Variable<String>(content.value);
-    }
-    if (type.present) {
-      map['type'] = Variable<String>(type.value);
     }
     if (isPinned.present) {
       map['is_pinned'] = Variable<bool>(isPinned.value);
@@ -909,7 +864,6 @@ class NotesTableCompanion extends UpdateCompanion<NoteModel> {
           ..write('folderId: $folderId, ')
           ..write('title: $title, ')
           ..write('content: $content, ')
-          ..write('type: $type, ')
           ..write('isPinned: $isPinned, ')
           ..write('isPrivate: $isPrivate, ')
           ..write('createdAt: $createdAt, ')
@@ -1908,6 +1862,518 @@ class CalendarRemindersTableCompanion
   }
 }
 
+class $NoteMediaTableTable extends NoteMediaTable
+    with TableInfo<$NoteMediaTableTable, NoteMediaModel> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $NoteMediaTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noteIdMeta = const VerificationMeta('noteId');
+  @override
+  late final GeneratedColumn<String> noteId = GeneratedColumn<String>(
+    'note_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES notes_table (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _fileNameMeta = const VerificationMeta(
+    'fileName',
+  );
+  @override
+  late final GeneratedColumn<String> fileName = GeneratedColumn<String>(
+    'file_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mimeTypeMeta = const VerificationMeta(
+    'mimeType',
+  );
+  @override
+  late final GeneratedColumn<String> mimeType = GeneratedColumn<String>(
+    'mime_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _widthMeta = const VerificationMeta('width');
+  @override
+  late final GeneratedColumn<int> width = GeneratedColumn<int>(
+    'width',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _heightMeta = const VerificationMeta('height');
+  @override
+  late final GeneratedColumn<int> height = GeneratedColumn<int>(
+    'height',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _byteSizeMeta = const VerificationMeta(
+    'byteSize',
+  );
+  @override
+  late final GeneratedColumn<int> byteSize = GeneratedColumn<int>(
+    'byte_size',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    noteId,
+    fileName,
+    mimeType,
+    width,
+    height,
+    byteSize,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'note_media_table';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<NoteMediaModel> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('note_id')) {
+      context.handle(
+        _noteIdMeta,
+        noteId.isAcceptableOrUnknown(data['note_id']!, _noteIdMeta),
+      );
+    }
+    if (data.containsKey('file_name')) {
+      context.handle(
+        _fileNameMeta,
+        fileName.isAcceptableOrUnknown(data['file_name']!, _fileNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileNameMeta);
+    }
+    if (data.containsKey('mime_type')) {
+      context.handle(
+        _mimeTypeMeta,
+        mimeType.isAcceptableOrUnknown(data['mime_type']!, _mimeTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_mimeTypeMeta);
+    }
+    if (data.containsKey('width')) {
+      context.handle(
+        _widthMeta,
+        width.isAcceptableOrUnknown(data['width']!, _widthMeta),
+      );
+    }
+    if (data.containsKey('height')) {
+      context.handle(
+        _heightMeta,
+        height.isAcceptableOrUnknown(data['height']!, _heightMeta),
+      );
+    }
+    if (data.containsKey('byte_size')) {
+      context.handle(
+        _byteSizeMeta,
+        byteSize.isAcceptableOrUnknown(data['byte_size']!, _byteSizeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_byteSizeMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  NoteMediaModel map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return NoteMediaModel(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      noteId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note_id'],
+      ),
+      fileName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_name'],
+      )!,
+      mimeType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mime_type'],
+      )!,
+      width: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}width'],
+      ),
+      height: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}height'],
+      ),
+      byteSize: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}byte_size'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $NoteMediaTableTable createAlias(String alias) {
+    return $NoteMediaTableTable(attachedDatabase, alias);
+  }
+}
+
+class NoteMediaModel extends DataClass implements Insertable<NoteMediaModel> {
+  final String id;
+  final String? noteId;
+  final String fileName;
+  final String mimeType;
+  final int? width;
+  final int? height;
+  final int byteSize;
+  final DateTime createdAt;
+  const NoteMediaModel({
+    required this.id,
+    this.noteId,
+    required this.fileName,
+    required this.mimeType,
+    this.width,
+    this.height,
+    required this.byteSize,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || noteId != null) {
+      map['note_id'] = Variable<String>(noteId);
+    }
+    map['file_name'] = Variable<String>(fileName);
+    map['mime_type'] = Variable<String>(mimeType);
+    if (!nullToAbsent || width != null) {
+      map['width'] = Variable<int>(width);
+    }
+    if (!nullToAbsent || height != null) {
+      map['height'] = Variable<int>(height);
+    }
+    map['byte_size'] = Variable<int>(byteSize);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  NoteMediaTableCompanion toCompanion(bool nullToAbsent) {
+    return NoteMediaTableCompanion(
+      id: Value(id),
+      noteId: noteId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(noteId),
+      fileName: Value(fileName),
+      mimeType: Value(mimeType),
+      width: width == null && nullToAbsent
+          ? const Value.absent()
+          : Value(width),
+      height: height == null && nullToAbsent
+          ? const Value.absent()
+          : Value(height),
+      byteSize: Value(byteSize),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory NoteMediaModel.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return NoteMediaModel(
+      id: serializer.fromJson<String>(json['id']),
+      noteId: serializer.fromJson<String?>(json['noteId']),
+      fileName: serializer.fromJson<String>(json['fileName']),
+      mimeType: serializer.fromJson<String>(json['mimeType']),
+      width: serializer.fromJson<int?>(json['width']),
+      height: serializer.fromJson<int?>(json['height']),
+      byteSize: serializer.fromJson<int>(json['byteSize']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'noteId': serializer.toJson<String?>(noteId),
+      'fileName': serializer.toJson<String>(fileName),
+      'mimeType': serializer.toJson<String>(mimeType),
+      'width': serializer.toJson<int?>(width),
+      'height': serializer.toJson<int?>(height),
+      'byteSize': serializer.toJson<int>(byteSize),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  NoteMediaModel copyWith({
+    String? id,
+    Value<String?> noteId = const Value.absent(),
+    String? fileName,
+    String? mimeType,
+    Value<int?> width = const Value.absent(),
+    Value<int?> height = const Value.absent(),
+    int? byteSize,
+    DateTime? createdAt,
+  }) => NoteMediaModel(
+    id: id ?? this.id,
+    noteId: noteId.present ? noteId.value : this.noteId,
+    fileName: fileName ?? this.fileName,
+    mimeType: mimeType ?? this.mimeType,
+    width: width.present ? width.value : this.width,
+    height: height.present ? height.value : this.height,
+    byteSize: byteSize ?? this.byteSize,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  NoteMediaModel copyWithCompanion(NoteMediaTableCompanion data) {
+    return NoteMediaModel(
+      id: data.id.present ? data.id.value : this.id,
+      noteId: data.noteId.present ? data.noteId.value : this.noteId,
+      fileName: data.fileName.present ? data.fileName.value : this.fileName,
+      mimeType: data.mimeType.present ? data.mimeType.value : this.mimeType,
+      width: data.width.present ? data.width.value : this.width,
+      height: data.height.present ? data.height.value : this.height,
+      byteSize: data.byteSize.present ? data.byteSize.value : this.byteSize,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('NoteMediaModel(')
+          ..write('id: $id, ')
+          ..write('noteId: $noteId, ')
+          ..write('fileName: $fileName, ')
+          ..write('mimeType: $mimeType, ')
+          ..write('width: $width, ')
+          ..write('height: $height, ')
+          ..write('byteSize: $byteSize, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    noteId,
+    fileName,
+    mimeType,
+    width,
+    height,
+    byteSize,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is NoteMediaModel &&
+          other.id == this.id &&
+          other.noteId == this.noteId &&
+          other.fileName == this.fileName &&
+          other.mimeType == this.mimeType &&
+          other.width == this.width &&
+          other.height == this.height &&
+          other.byteSize == this.byteSize &&
+          other.createdAt == this.createdAt);
+}
+
+class NoteMediaTableCompanion extends UpdateCompanion<NoteMediaModel> {
+  final Value<String> id;
+  final Value<String?> noteId;
+  final Value<String> fileName;
+  final Value<String> mimeType;
+  final Value<int?> width;
+  final Value<int?> height;
+  final Value<int> byteSize;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const NoteMediaTableCompanion({
+    this.id = const Value.absent(),
+    this.noteId = const Value.absent(),
+    this.fileName = const Value.absent(),
+    this.mimeType = const Value.absent(),
+    this.width = const Value.absent(),
+    this.height = const Value.absent(),
+    this.byteSize = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  NoteMediaTableCompanion.insert({
+    required String id,
+    this.noteId = const Value.absent(),
+    required String fileName,
+    required String mimeType,
+    this.width = const Value.absent(),
+    this.height = const Value.absent(),
+    required int byteSize,
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       fileName = Value(fileName),
+       mimeType = Value(mimeType),
+       byteSize = Value(byteSize),
+       createdAt = Value(createdAt);
+  static Insertable<NoteMediaModel> custom({
+    Expression<String>? id,
+    Expression<String>? noteId,
+    Expression<String>? fileName,
+    Expression<String>? mimeType,
+    Expression<int>? width,
+    Expression<int>? height,
+    Expression<int>? byteSize,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (noteId != null) 'note_id': noteId,
+      if (fileName != null) 'file_name': fileName,
+      if (mimeType != null) 'mime_type': mimeType,
+      if (width != null) 'width': width,
+      if (height != null) 'height': height,
+      if (byteSize != null) 'byte_size': byteSize,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  NoteMediaTableCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? noteId,
+    Value<String>? fileName,
+    Value<String>? mimeType,
+    Value<int?>? width,
+    Value<int?>? height,
+    Value<int>? byteSize,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return NoteMediaTableCompanion(
+      id: id ?? this.id,
+      noteId: noteId ?? this.noteId,
+      fileName: fileName ?? this.fileName,
+      mimeType: mimeType ?? this.mimeType,
+      width: width ?? this.width,
+      height: height ?? this.height,
+      byteSize: byteSize ?? this.byteSize,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (noteId.present) {
+      map['note_id'] = Variable<String>(noteId.value);
+    }
+    if (fileName.present) {
+      map['file_name'] = Variable<String>(fileName.value);
+    }
+    if (mimeType.present) {
+      map['mime_type'] = Variable<String>(mimeType.value);
+    }
+    if (width.present) {
+      map['width'] = Variable<int>(width.value);
+    }
+    if (height.present) {
+      map['height'] = Variable<int>(height.value);
+    }
+    if (byteSize.present) {
+      map['byte_size'] = Variable<int>(byteSize.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('NoteMediaTableCompanion(')
+          ..write('id: $id, ')
+          ..write('noteId: $noteId, ')
+          ..write('fileName: $fileName, ')
+          ..write('mimeType: $mimeType, ')
+          ..write('width: $width, ')
+          ..write('height: $height, ')
+          ..write('byteSize: $byteSize, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -1918,6 +2384,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $CalendarRemindersTableTable calendarRemindersTable =
       $CalendarRemindersTableTable(this);
+  late final $NoteMediaTableTable noteMediaTable = $NoteMediaTableTable(this);
   late final Index idxNotesPrivateFolder = Index(
     'idx_notes_private_folder',
     'CREATE INDEX idx_notes_private_folder ON notes_table (is_private, folder_id)',
@@ -1925,6 +2392,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final Index idxCalendarRemindersStart = Index(
     'idx_calendar_reminders_start',
     'CREATE INDEX idx_calendar_reminders_start ON calendar_reminders_table (start_date_time)',
+  );
+  late final Index idxNoteMediaNoteId = Index(
+    'idx_note_media_note_id',
+    'CREATE INDEX idx_note_media_note_id ON note_media_table (note_id)',
   );
   late final NoteDao noteDao = NoteDao(this as AppDatabase);
   late final FolderDao folderDao = FolderDao(this as AppDatabase);
@@ -1934,6 +2405,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final CalendarReminderDao calendarReminderDao = CalendarReminderDao(
     this as AppDatabase,
   );
+  late final NoteMediaDao noteMediaDao = NoteMediaDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1943,8 +2415,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     notesTable,
     appSettingsTable,
     calendarRemindersTable,
+    noteMediaTable,
     idxNotesPrivateFolder,
     idxCalendarRemindersStart,
+    idxNoteMediaNoteId,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -1954,6 +2428,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('notes_table', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'notes_table',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('note_media_table', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -2265,7 +2746,6 @@ typedef $$NotesTableTableCreateCompanionBuilder =
       Value<String?> folderId,
       Value<String> title,
       Value<String> content,
-      required String type,
       Value<bool> isPinned,
       Value<bool> isPrivate,
       required DateTime createdAt,
@@ -2278,7 +2758,6 @@ typedef $$NotesTableTableUpdateCompanionBuilder =
       Value<String?> folderId,
       Value<String> title,
       Value<String> content,
-      Value<String> type,
       Value<bool> isPinned,
       Value<bool> isPrivate,
       Value<DateTime> createdAt,
@@ -2306,6 +2785,24 @@ final class $$NotesTableTableReferences
       manager.$state.copyWith(prefetchedData: [item]),
     );
   }
+
+  static MultiTypedResultKey<$NoteMediaTableTable, List<NoteMediaModel>>
+  _noteMediaTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.noteMediaTable,
+    aliasName: 'notes_table__id__note_media_table__note_id',
+  );
+
+  $$NoteMediaTableTableProcessedTableManager get noteMediaTableRefs {
+    final manager = $$NoteMediaTableTableTableManager(
+      $_db,
+      $_db.noteMediaTable,
+    ).filter((f) => f.noteId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_noteMediaTableRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$NotesTableTableFilterComposer
@@ -2329,11 +2826,6 @@ class $$NotesTableTableFilterComposer
 
   ColumnFilters<String> get content => $composableBuilder(
     column: $table.content,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get type => $composableBuilder(
-    column: $table.type,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2379,6 +2871,31 @@ class $$NotesTableTableFilterComposer
     );
     return composer;
   }
+
+  Expression<bool> noteMediaTableRefs(
+    Expression<bool> Function($$NoteMediaTableTableFilterComposer f) f,
+  ) {
+    final $$NoteMediaTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.noteMediaTable,
+      getReferencedColumn: (t) => t.noteId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$NoteMediaTableTableFilterComposer(
+            $db: $db,
+            $table: $db.noteMediaTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$NotesTableTableOrderingComposer
@@ -2402,11 +2919,6 @@ class $$NotesTableTableOrderingComposer
 
   ColumnOrderings<String> get content => $composableBuilder(
     column: $table.content,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get type => $composableBuilder(
-    column: $table.type,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -2472,9 +2984,6 @@ class $$NotesTableTableAnnotationComposer
   GeneratedColumn<String> get content =>
       $composableBuilder(column: $table.content, builder: (column) => column);
 
-  GeneratedColumn<String> get type =>
-      $composableBuilder(column: $table.type, builder: (column) => column);
-
   GeneratedColumn<bool> get isPinned =>
       $composableBuilder(column: $table.isPinned, builder: (column) => column);
 
@@ -2509,6 +3018,31 @@ class $$NotesTableTableAnnotationComposer
     );
     return composer;
   }
+
+  Expression<T> noteMediaTableRefs<T extends Object>(
+    Expression<T> Function($$NoteMediaTableTableAnnotationComposer a) f,
+  ) {
+    final $$NoteMediaTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.noteMediaTable,
+      getReferencedColumn: (t) => t.noteId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$NoteMediaTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.noteMediaTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$NotesTableTableTableManager
@@ -2524,7 +3058,7 @@ class $$NotesTableTableTableManager
           $$NotesTableTableUpdateCompanionBuilder,
           (NoteModel, $$NotesTableTableReferences),
           NoteModel,
-          PrefetchHooks Function({bool folderId})
+          PrefetchHooks Function({bool folderId, bool noteMediaTableRefs})
         > {
   $$NotesTableTableTableManager(_$AppDatabase db, $NotesTableTable table)
     : super(
@@ -2543,7 +3077,6 @@ class $$NotesTableTableTableManager
                 Value<String?> folderId = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<String> content = const Value.absent(),
-                Value<String> type = const Value.absent(),
                 Value<bool> isPinned = const Value.absent(),
                 Value<bool> isPrivate = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
@@ -2554,7 +3087,6 @@ class $$NotesTableTableTableManager
                 folderId: folderId,
                 title: title,
                 content: content,
-                type: type,
                 isPinned: isPinned,
                 isPrivate: isPrivate,
                 createdAt: createdAt,
@@ -2567,7 +3099,6 @@ class $$NotesTableTableTableManager
                 Value<String?> folderId = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<String> content = const Value.absent(),
-                required String type,
                 Value<bool> isPinned = const Value.absent(),
                 Value<bool> isPrivate = const Value.absent(),
                 required DateTime createdAt,
@@ -2578,7 +3109,6 @@ class $$NotesTableTableTableManager
                 folderId: folderId,
                 title: title,
                 content: content,
-                type: type,
                 isPinned: isPinned,
                 isPrivate: isPrivate,
                 createdAt: createdAt,
@@ -2593,47 +3123,73 @@ class $$NotesTableTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({folderId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (folderId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.folderId,
-                                referencedTable: $$NotesTableTableReferences
-                                    ._folderIdTable(db),
-                                referencedColumn: $$NotesTableTableReferences
-                                    ._folderIdTable(db)
-                                    .id,
-                              )
-                              as T;
-                    }
+          prefetchHooksCallback:
+              ({folderId = false, noteMediaTableRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (noteMediaTableRefs) db.noteMediaTable,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (folderId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.folderId,
+                                    referencedTable: $$NotesTableTableReferences
+                                        ._folderIdTable(db),
+                                    referencedColumn:
+                                        $$NotesTableTableReferences
+                                            ._folderIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (noteMediaTableRefs)
+                        await $_getPrefetchedData<
+                          NoteModel,
+                          $NotesTableTable,
+                          NoteMediaModel
+                        >(
+                          currentTable: table,
+                          referencedTable: $$NotesTableTableReferences
+                              ._noteMediaTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$NotesTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).noteMediaTableRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.noteId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -2650,7 +3206,7 @@ typedef $$NotesTableTableProcessedTableManager =
       $$NotesTableTableUpdateCompanionBuilder,
       (NoteModel, $$NotesTableTableReferences),
       NoteModel,
-      PrefetchHooks Function({bool folderId})
+      PrefetchHooks Function({bool folderId, bool noteMediaTableRefs})
     >;
 typedef $$AppSettingsTableTableCreateCompanionBuilder =
     AppSettingsTableCompanion Function({
@@ -3184,6 +3740,388 @@ typedef $$CalendarRemindersTableTableProcessedTableManager =
       CalendarReminderModel,
       PrefetchHooks Function()
     >;
+typedef $$NoteMediaTableTableCreateCompanionBuilder =
+    NoteMediaTableCompanion Function({
+      required String id,
+      Value<String?> noteId,
+      required String fileName,
+      required String mimeType,
+      Value<int?> width,
+      Value<int?> height,
+      required int byteSize,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$NoteMediaTableTableUpdateCompanionBuilder =
+    NoteMediaTableCompanion Function({
+      Value<String> id,
+      Value<String?> noteId,
+      Value<String> fileName,
+      Value<String> mimeType,
+      Value<int?> width,
+      Value<int?> height,
+      Value<int> byteSize,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$NoteMediaTableTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $NoteMediaTableTable, NoteMediaModel> {
+  $$NoteMediaTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $NotesTableTable _noteIdTable(_$AppDatabase db) =>
+      db.notesTable.createAlias('note_media_table__note_id__notes_table__id');
+
+  $$NotesTableTableProcessedTableManager? get noteId {
+    final $_column = $_itemColumn<String>('note_id');
+    if ($_column == null) return null;
+    final manager = $$NotesTableTableTableManager(
+      $_db,
+      $_db.notesTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_noteIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$NoteMediaTableTableFilterComposer
+    extends Composer<_$AppDatabase, $NoteMediaTableTable> {
+  $$NoteMediaTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mimeType => $composableBuilder(
+    column: $table.mimeType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get width => $composableBuilder(
+    column: $table.width,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get height => $composableBuilder(
+    column: $table.height,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get byteSize => $composableBuilder(
+    column: $table.byteSize,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$NotesTableTableFilterComposer get noteId {
+    final $$NotesTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.noteId,
+      referencedTable: $db.notesTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$NotesTableTableFilterComposer(
+            $db: $db,
+            $table: $db.notesTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$NoteMediaTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $NoteMediaTableTable> {
+  $$NoteMediaTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mimeType => $composableBuilder(
+    column: $table.mimeType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get width => $composableBuilder(
+    column: $table.width,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get height => $composableBuilder(
+    column: $table.height,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get byteSize => $composableBuilder(
+    column: $table.byteSize,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$NotesTableTableOrderingComposer get noteId {
+    final $$NotesTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.noteId,
+      referencedTable: $db.notesTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$NotesTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.notesTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$NoteMediaTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $NoteMediaTableTable> {
+  $$NoteMediaTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get fileName =>
+      $composableBuilder(column: $table.fileName, builder: (column) => column);
+
+  GeneratedColumn<String> get mimeType =>
+      $composableBuilder(column: $table.mimeType, builder: (column) => column);
+
+  GeneratedColumn<int> get width =>
+      $composableBuilder(column: $table.width, builder: (column) => column);
+
+  GeneratedColumn<int> get height =>
+      $composableBuilder(column: $table.height, builder: (column) => column);
+
+  GeneratedColumn<int> get byteSize =>
+      $composableBuilder(column: $table.byteSize, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$NotesTableTableAnnotationComposer get noteId {
+    final $$NotesTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.noteId,
+      referencedTable: $db.notesTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$NotesTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.notesTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$NoteMediaTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $NoteMediaTableTable,
+          NoteMediaModel,
+          $$NoteMediaTableTableFilterComposer,
+          $$NoteMediaTableTableOrderingComposer,
+          $$NoteMediaTableTableAnnotationComposer,
+          $$NoteMediaTableTableCreateCompanionBuilder,
+          $$NoteMediaTableTableUpdateCompanionBuilder,
+          (NoteMediaModel, $$NoteMediaTableTableReferences),
+          NoteMediaModel,
+          PrefetchHooks Function({bool noteId})
+        > {
+  $$NoteMediaTableTableTableManager(
+    _$AppDatabase db,
+    $NoteMediaTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$NoteMediaTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$NoteMediaTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$NoteMediaTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> noteId = const Value.absent(),
+                Value<String> fileName = const Value.absent(),
+                Value<String> mimeType = const Value.absent(),
+                Value<int?> width = const Value.absent(),
+                Value<int?> height = const Value.absent(),
+                Value<int> byteSize = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => NoteMediaTableCompanion(
+                id: id,
+                noteId: noteId,
+                fileName: fileName,
+                mimeType: mimeType,
+                width: width,
+                height: height,
+                byteSize: byteSize,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> noteId = const Value.absent(),
+                required String fileName,
+                required String mimeType,
+                Value<int?> width = const Value.absent(),
+                Value<int?> height = const Value.absent(),
+                required int byteSize,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => NoteMediaTableCompanion.insert(
+                id: id,
+                noteId: noteId,
+                fileName: fileName,
+                mimeType: mimeType,
+                width: width,
+                height: height,
+                byteSize: byteSize,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$NoteMediaTableTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({noteId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (noteId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.noteId,
+                                referencedTable: $$NoteMediaTableTableReferences
+                                    ._noteIdTable(db),
+                                referencedColumn:
+                                    $$NoteMediaTableTableReferences
+                                        ._noteIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$NoteMediaTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $NoteMediaTableTable,
+      NoteMediaModel,
+      $$NoteMediaTableTableFilterComposer,
+      $$NoteMediaTableTableOrderingComposer,
+      $$NoteMediaTableTableAnnotationComposer,
+      $$NoteMediaTableTableCreateCompanionBuilder,
+      $$NoteMediaTableTableUpdateCompanionBuilder,
+      (NoteMediaModel, $$NoteMediaTableTableReferences),
+      NoteMediaModel,
+      PrefetchHooks Function({bool noteId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3199,4 +4137,6 @@ class $AppDatabaseManager {
         _db,
         _db.calendarRemindersTable,
       );
+  $$NoteMediaTableTableTableManager get noteMediaTable =>
+      $$NoteMediaTableTableTableManager(_db, _db.noteMediaTable);
 }

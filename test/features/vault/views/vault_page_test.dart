@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keysi_notes/core/config/app_strings.dart';
+import 'package:keysi_notes/core/config/security_config.dart';
 import 'package:keysi_notes/core/contracts/app_setting_repository.dart';
 import 'package:keysi_notes/core/contracts/note_repository.dart';
 import 'package:keysi_notes/core/database/app_database.dart';
@@ -13,7 +14,6 @@ import 'package:keysi_notes/core/database/repositories/app_setting_repository_im
 import 'package:keysi_notes/core/database/repositories/note_repository_impl.dart';
 import 'package:keysi_notes/core/database/seeder/database_seeder.dart';
 import 'package:keysi_notes/core/security/pin_hasher.dart';
-import 'package:keysi_notes/features/notes/domain/entities/note.dart';
 import 'package:keysi_notes/features/shared/views/components/note_item.dart';
 import 'package:keysi_notes/features/shared/views/components/notes_searchbar.dart';
 import 'package:keysi_notes/features/shared/views/components/numeric_keypad.dart';
@@ -51,43 +51,18 @@ void main() {
       );
       await seeder.seed();
 
-      await noteRepository.addNote(
-        'Morning Routine',
-        'Public note 1',
-        NoteType.text,
-      );
-      await noteRepository.addNote(
-        'Weekly Goals',
-        'Public note 2',
-        NoteType.text,
-      );
+      await noteRepository.addNote('Morning Routine', 'Public note 1');
+      await noteRepository.addNote('Weekly Goals', 'Public note 2');
 
       final List<String> privateIds = <String>[
         await noteRepository.addNote(
           'Private Journal',
           'Personal thoughts and reflections.',
-          NoteType.text,
         ),
-        await noteRepository.addNote(
-          'Private Ideas',
-          'Private ideas.',
-          NoteType.text,
-        ),
-        await noteRepository.addNote(
-          'Private Planning',
-          'Personal plans.',
-          NoteType.text,
-        ),
-        await noteRepository.addNote(
-          'Private Reference',
-          'Private reference.',
-          NoteType.text,
-        ),
-        await noteRepository.addNote(
-          'Private Reminder',
-          'Private reminder.',
-          NoteType.text,
-        ),
+        await noteRepository.addNote('Private Ideas', 'Private ideas.'),
+        await noteRepository.addNote('Private Planning', 'Personal plans.'),
+        await noteRepository.addNote('Private Reference', 'Private reference.'),
+        await noteRepository.addNote('Private Reminder', 'Private reminder.'),
       ];
       await noteRepository.hideNotes(privateIds);
     });
@@ -108,6 +83,15 @@ void main() {
       );
     }
 
+    void setLargeViewport(WidgetTester tester) {
+      tester.view.physicalSize = const Size(800, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+    }
+
     Future<void> enterPin(WidgetTester tester, String pin) async {
       for (final String char in pin.split('')) {
         await tester.tap(find.text(char));
@@ -121,17 +105,14 @@ void main() {
         await tester.pumpWidget(createTestWidget());
         await tester.pumpAndSettle();
 
-        expect(find.text('Secret Vault'), findsNWidgets(2));
-        expect(
-          find.text('Enter the 4-digit PIN to view hidden notes'),
-          findsOneWidget,
-        );
+        expect(find.text(AppStrings.vaultHeaderTitle), findsNWidgets(2));
+        expect(find.text(AppStrings.vaultPinPrompt), findsOneWidget);
         expect(find.byType(PinInput), findsOneWidget);
         expect(find.byType(NumericKeypad), findsOneWidget);
         expect(find.byType(ShakeWidget), findsOneWidget);
 
         expect(find.byType(Drawer), findsNothing);
-        expect(find.text('FOLDERS'), findsNothing);
+        expect(find.text(AppStrings.foldersSectionLabel), findsNothing);
       },
     );
 
@@ -144,8 +125,14 @@ void main() {
         await enterPin(tester, '9999');
         await tester.pumpAndSettle();
 
-        expect(find.textContaining('Incorrect PIN.'), findsOneWidget);
-        expect(find.textContaining('2 attempts remaining.'), findsOneWidget);
+        expect(
+          find.textContaining(AppStrings.invalidPinMessage),
+          findsOneWidget,
+        );
+        expect(
+          find.textContaining(AppStrings.attemptsRemainingOnlyMessage(2)),
+          findsOneWidget,
+        );
 
         final PinInput pinInput = tester.widget<PinInput>(
           find.byType(PinInput),
@@ -155,7 +142,7 @@ void main() {
         await tester.tap(find.text('1'));
         await tester.pump();
 
-        expect(find.textContaining('Incorrect PIN.'), findsNothing);
+        expect(find.textContaining(AppStrings.invalidPinMessage), findsNothing);
       },
     );
 
@@ -167,18 +154,21 @@ void main() {
 
       await enterPin(tester, '1111');
       await tester.pumpAndSettle();
-      expect(find.textContaining('2 attempts remaining.'), findsOneWidget);
+      expect(
+        find.textContaining(AppStrings.attemptsRemainingOnlyMessage(2)),
+        findsOneWidget,
+      );
 
       await enterPin(tester, '2222');
       await tester.pumpAndSettle();
-      expect(find.textContaining('1 attempt remaining.'), findsOneWidget);
+      expect(
+        find.textContaining(AppStrings.attemptsRemainingOnlyMessage(1)),
+        findsOneWidget,
+      );
 
       await enterPin(tester, '3333');
       await tester.pumpAndSettle();
-      expect(
-        find.textContaining('Too many incorrect attempts'),
-        findsOneWidget,
-      );
+      expect(find.textContaining(AppStrings.timeoutMessage), findsOneWidget);
 
       final NumericKeypad keypad = tester.widget<NumericKeypad>(
         find.byType(NumericKeypad),
@@ -189,17 +179,12 @@ void main() {
     testWidgets('correct PIN unlocks vault and displays only private notes', (
       WidgetTester tester,
     ) async {
-      tester.view.physicalSize = const Size(800, 1200);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
+      setLargeViewport(tester);
 
       await tester.pumpWidget(createTestWidget());
       await tester.pumpAndSettle();
 
-      await enterPin(tester, '0000');
+      await enterPin(tester, SecurityConfig.defaultPin);
       await tester.pumpAndSettle();
 
       expect(find.byType(NotesSearchbar), findsOneWidget);
@@ -215,23 +200,18 @@ void main() {
       expect(find.text('Weekly Goals'), findsNothing);
 
       expect(find.byType(Drawer), findsNothing);
-      expect(find.text('FOLDERS'), findsNothing);
+      expect(find.text(AppStrings.foldersSectionLabel), findsNothing);
     });
 
     testWidgets('search filters private notes and clears correctly', (
       WidgetTester tester,
     ) async {
-      tester.view.physicalSize = const Size(800, 1200);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
+      setLargeViewport(tester);
 
       await tester.pumpWidget(createTestWidget());
       await tester.pumpAndSettle();
 
-      await enterPin(tester, '0000');
+      await enterPin(tester, SecurityConfig.defaultPin);
       await tester.pumpAndSettle();
 
       expect(find.byType(NoteItem), findsNWidgets(5));
@@ -248,13 +228,15 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(NoteItem), findsNothing);
-      expect(find.text('No matching notes'), findsOneWidget);
+      expect(find.text(AppStrings.vaultNoSearchMatchTitle), findsOneWidget);
       expect(
-        find.text('No private notes match "NonExistentNote12345"'),
+        find.text(
+          AppStrings.noPrivateNotesMatchMessage('NonExistentNote12345'),
+        ),
         findsOneWidget,
       );
 
-      await tester.tap(find.byTooltip('Clear search'));
+      await tester.tap(find.byTooltip(AppStrings.clearSearchTooltip));
       await tester.pumpAndSettle();
 
       expect(find.byType(NoteItem), findsNWidgets(5));
@@ -263,32 +245,24 @@ void main() {
     testWidgets('locking the vault returns to PIN entry and clears notes', (
       WidgetTester tester,
     ) async {
-      tester.view.physicalSize = const Size(800, 1200);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
+      setLargeViewport(tester);
 
       await tester.pumpWidget(createTestWidget());
       await tester.pumpAndSettle();
 
-      await enterPin(tester, '0000');
+      await enterPin(tester, SecurityConfig.defaultPin);
       await tester.pumpAndSettle();
 
       expect(find.byType(NoteItem), findsNWidgets(5));
 
       expect(find.byTooltip('Lock Vault'), findsNothing);
 
-      final Finder backButton = find.byTooltip('Back');
+      final Finder backButton = find.byTooltip(AppStrings.backTooltip);
       expect(backButton, findsOneWidget);
       await tester.tap(backButton);
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('Enter the 4-digit PIN to view hidden notes'),
-        findsOneWidget,
-      );
+      expect(find.text(AppStrings.vaultPinPrompt), findsOneWidget);
       expect(find.byType(PinInput), findsOneWidget);
       expect(find.byType(NoteItem), findsNothing);
       expect(find.byType(NotesSearchbar), findsNothing);
@@ -297,17 +271,12 @@ void main() {
     testWidgets(
       'long-press enters selection mode and tapping toggles selection',
       (WidgetTester tester) async {
-        tester.view.physicalSize = const Size(800, 1200);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(() {
-          tester.view.resetPhysicalSize();
-          tester.view.resetDevicePixelRatio();
-        });
+        setLargeViewport(tester);
 
         await tester.pumpWidget(createTestWidget());
         await tester.pumpAndSettle();
 
-        await enterPin(tester, '0000');
+        await enterPin(tester, SecurityConfig.defaultPin);
         await tester.pumpAndSettle();
 
         expect(find.byType(NoteItem), findsNWidgets(5));
@@ -316,43 +285,38 @@ void main() {
         await tester.longPress(find.text('Private Journal'));
         await tester.pumpAndSettle();
 
-        expect(find.text('1 selected'), findsOneWidget);
+        expect(find.text(AppStrings.selectedCountLabel(1)), findsOneWidget);
 
         await tester.tap(find.text('Private Ideas'));
         await tester.pumpAndSettle();
-        expect(find.text('2 selected'), findsOneWidget);
+        expect(find.text(AppStrings.selectedCountLabel(2)), findsOneWidget);
 
         await tester.tap(find.text('Private Journal'));
         await tester.pumpAndSettle();
-        expect(find.text('1 selected'), findsOneWidget);
+        expect(find.text(AppStrings.selectedCountLabel(1)), findsOneWidget);
 
         await tester.tap(find.byIcon(LucideIcons.checkCheck600));
         await tester.pumpAndSettle();
-        expect(find.text('5 selected'), findsOneWidget);
+        expect(find.text(AppStrings.selectedCountLabel(5)), findsOneWidget);
 
         await tester.tap(find.byIcon(LucideIcons.x600));
         await tester.pumpAndSettle();
 
-        expect(find.text('1 selected'), findsNothing);
-        expect(find.text('5 selected'), findsNothing);
-        expect(find.text('Secret Vault'), findsOneWidget);
+        expect(find.text(AppStrings.selectedCountLabel(1)), findsNothing);
+        expect(find.text(AppStrings.selectedCountLabel(5)), findsNothing);
+        expect(find.text(AppStrings.vaultHeaderTitle), findsOneWidget);
       },
     );
 
     testWidgets('folder labels are suppressed on NoteItem in the vault', (
       WidgetTester tester,
     ) async {
-      tester.view.physicalSize = const Size(800, 1200);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
+      setLargeViewport(tester);
 
       await tester.pumpWidget(createTestWidget());
       await tester.pumpAndSettle();
 
-      await enterPin(tester, '0000');
+      await enterPin(tester, SecurityConfig.defaultPin);
       await tester.pumpAndSettle();
 
       final Iterable<NoteItem> noteItems = tester.widgetList<NoteItem>(
@@ -368,12 +332,7 @@ void main() {
     testWidgets(
       'move to public button restores selected hidden notes to public notes',
       (WidgetTester tester) async {
-        tester.view.physicalSize = const Size(800, 1200);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(() {
-          tester.view.resetPhysicalSize();
-          tester.view.resetDevicePixelRatio();
-        });
+        setLargeViewport(tester);
 
         final int initialPublicCount =
             (await noteRepository.getPublicNotes()).length;
@@ -381,7 +340,7 @@ void main() {
         await tester.pumpWidget(createTestWidget());
         await tester.pumpAndSettle();
 
-        await enterPin(tester, '0000');
+        await enterPin(tester, SecurityConfig.defaultPin);
         await tester.pumpAndSettle();
 
         expect(find.byType(NoteItem), findsNWidgets(5));
@@ -396,7 +355,7 @@ void main() {
 
         expect(find.text('Private Journal'), findsNothing);
         expect(find.byType(NoteItem), findsNWidgets(4));
-        expect(find.text('1 selected'), findsNothing);
+        expect(find.text(AppStrings.selectedCountLabel(1)), findsNothing);
 
         final int updatedPublicCount =
             (await noteRepository.getPublicNotes()).length;
@@ -586,25 +545,26 @@ void main() {
     testWidgets(
       'successful unlock resets failed attempt count across relock and restart',
       (WidgetTester tester) async {
-        tester.view.physicalSize = const Size(800, 1200);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(() {
-          tester.view.resetPhysicalSize();
-          tester.view.resetDevicePixelRatio();
-        });
+        setLargeViewport(tester);
 
         await tester.pumpWidget(createTestWidget());
         await tester.pumpAndSettle();
 
         await enterPin(tester, '1111');
         await tester.pumpAndSettle();
-        expect(find.textContaining('2 attempts remaining.'), findsOneWidget);
+        expect(
+          find.textContaining(AppStrings.attemptsRemainingOnlyMessage(2)),
+          findsOneWidget,
+        );
 
         await enterPin(tester, '2222');
         await tester.pumpAndSettle();
-        expect(find.textContaining('1 attempt remaining.'), findsOneWidget);
+        expect(
+          find.textContaining(AppStrings.attemptsRemainingOnlyMessage(1)),
+          findsOneWidget,
+        );
 
-        await enterPin(tester, '0000');
+        await enterPin(tester, SecurityConfig.defaultPin);
         await tester.pumpAndSettle();
         expect(find.byType(NoteItem), findsNWidgets(5));
         expect(

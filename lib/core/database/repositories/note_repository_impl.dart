@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:keysi_notes/core/contracts/note_media_repository.dart';
 import 'package:keysi_notes/core/contracts/note_repository.dart';
 import 'package:keysi_notes/core/database/app_database.dart';
 import 'package:keysi_notes/core/database/daos/note_dao.dart';
@@ -7,8 +8,9 @@ import 'package:uuid/uuid.dart';
 
 class NoteRepositoryImpl implements NoteRepository {
   final NoteDao notesDao;
+  final NoteMediaRepository? mediaRepository;
 
-  NoteRepositoryImpl(this.notesDao);
+  NoteRepositoryImpl(this.notesDao, {this.mediaRepository});
 
   @override
   Future<List<Note>> getPublicNotes() async {
@@ -24,19 +26,14 @@ class NoteRepositoryImpl implements NoteRepository {
 
   @override
   Future<Note?> getNoteById(String id) async {
-    try {
-      final NoteModel model = await notesDao.getNoteById(id);
-      return _toDomain(model);
-    } catch (_) {
-      return null;
-    }
+    final NoteModel? model = await notesDao.getNoteById(id);
+    return model == null ? null : _toDomain(model);
   }
 
   @override
   Future<String> addNote(
     String title,
-    String content,
-    NoteType type, {
+    String content, {
     String? folderId,
   }) async {
     final String uuid = const Uuid().v4();
@@ -48,7 +45,6 @@ class NoteRepositoryImpl implements NoteRepository {
         folderId: Value<String?>(folderId),
         title: Value<String>(title),
         content: Value<String>(content),
-        type: Value<String>(type.name),
         isPinned: const Value<bool>(false),
         isPrivate: const Value<bool>(false),
         createdAt: Value<DateTime>(now),
@@ -62,6 +58,7 @@ class NoteRepositoryImpl implements NoteRepository {
   @override
   Future<void> deleteNotes(List<String> ids) async {
     if (ids.isEmpty) return;
+    await mediaRepository?.deleteMediaForNotes(ids);
     await notesDao.deleteNotesByIds(ids);
   }
 
@@ -73,7 +70,6 @@ class NoteRepositoryImpl implements NoteRepository {
         folderId: Value<String?>(note.folderId),
         title: Value<String>(note.title),
         content: Value<String>(note.content),
-        type: Value<String>(note.type.name),
         isPinned: Value<bool>(note.isPinned),
         isPrivate: Value<bool>(note.isPrivate),
         createdAt: Value<DateTime>(note.createdAt),
@@ -109,7 +105,6 @@ class NoteRepositoryImpl implements NoteRepository {
       folderId: row.folderId,
       title: row.title,
       content: row.content,
-      type: NoteType.values.byName(row.type),
       isPinned: row.isPinned,
       isPrivate: row.isPrivate,
       createdAt: row.createdAt,

@@ -5,7 +5,6 @@ import 'package:keysi_notes/core/style/app_style.dart';
 import 'package:keysi_notes/core/utils/g_date_format.dart';
 import 'package:keysi_notes/features/note_editor/bloc/note_editor_bloc.dart';
 import 'package:keysi_notes/features/note_editor/views/components/status_chip.dart';
-import 'package:keysi_notes/features/notes/domain/entities/note.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class Status extends StatelessWidget {
@@ -15,7 +14,7 @@ class Status extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isTextNote = state.type == NoteType.text;
+    final int imageCount = state.document.imageCount;
 
     return Wrap(
       spacing: AppStyle.s2,
@@ -26,15 +25,16 @@ class Status extends StatelessWidget {
           label: GDateFormat.editorTimestamp(state.updatedAt),
         ),
         StatusChip(
-          icon: isTextNote
-              ? LucideIcons.caseSensitive600
-              : LucideIcons.listTodo600,
-          label: isTextNote
-              ? state.content.characters.length.pluralize(
-                  AppStrings.characterSingular,
-                )
-              : state.checklistItems.length.pluralize(AppStrings.itemSingular),
+          icon: LucideIcons.caseSensitive600,
+          label: state.document.characterCount.pluralize(
+            AppStrings.characterSingular,
+          ),
         ),
+        if (imageCount > 0)
+          StatusChip(
+            icon: LucideIcons.image600,
+            label: imageCount.pluralize(AppStrings.imageSingular),
+          ),
       ],
     );
   }

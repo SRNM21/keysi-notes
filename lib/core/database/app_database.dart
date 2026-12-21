@@ -7,9 +7,11 @@ import 'package:keysi_notes/core/database/daos/app_setting_dao.dart';
 import 'package:keysi_notes/core/database/daos/calendar_reminder_dao.dart';
 import 'package:keysi_notes/core/database/daos/folder_dao.dart';
 import 'package:keysi_notes/core/database/daos/note_dao.dart';
+import 'package:keysi_notes/core/database/daos/note_media_dao.dart';
 import 'package:keysi_notes/core/database/tables/app_setting_model.dart';
 import 'package:keysi_notes/core/database/tables/calendar_reminder_model.dart';
 import 'package:keysi_notes/core/database/tables/folder_model.dart';
+import 'package:keysi_notes/core/database/tables/note_media_model.dart';
 import 'package:keysi_notes/core/database/tables/note_model.dart';
 import 'package:keysi_notes/core/security/database_key_service.dart';
 import 'package:path/path.dart' as p;
@@ -24,8 +26,15 @@ part 'app_database.g.dart';
     FoldersTable,
     AppSettingsTable,
     CalendarRemindersTable,
+    NoteMediaTable,
   ],
-  daos: <Type>[NoteDao, FolderDao, AppSettingsDao, CalendarReminderDao],
+  daos: <Type>[
+    NoteDao,
+    FolderDao,
+    AppSettingsDao,
+    CalendarReminderDao,
+    NoteMediaDao,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase({DatabaseKeyService? keyService})
@@ -46,6 +55,13 @@ class AppDatabase extends _$AppDatabase {
       if (from < 3) {
         await m.createIndex(idxNotesPrivateFolder);
         await m.createIndex(idxCalendarRemindersStart);
+      }
+      if (from < 4) {
+        await m.createTable(noteMediaTable);
+        await m.createIndex(idxNoteMediaNoteId);
+      }
+      if (from < 5) {
+        await customStatement(SecurityConfig.dropNotesTypeColumnSql);
       }
     },
     beforeOpen: (OpeningDetails details) async {

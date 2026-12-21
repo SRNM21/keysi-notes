@@ -1,6 +1,7 @@
-import 'package:keysi_notes/core/utils/checklist_converter.dart';
-import 'package:keysi_notes/features/notes/domain/entities/checklist_item.dart';
+import 'package:keysi_notes/core/contracts/note_media_repository.dart';
+import 'package:keysi_notes/core/utils/note_document_codec.dart';
 import 'package:keysi_notes/features/notes/domain/entities/note.dart';
+import 'package:keysi_notes/features/notes/domain/entities/note_document.dart';
 import 'package:keysi_notes/features/notes/domain/usecases/add_note.dart';
 import 'package:keysi_notes/features/notes/domain/usecases/get_note.dart';
 import 'package:keysi_notes/features/notes/domain/usecases/update_note.dart';
@@ -9,34 +10,39 @@ class SaveService {
   final AddNote addNote;
   final UpdateNote updateNote;
   final GetNote getNote;
+  final NoteMediaRepository? noteMediaRepository;
 
   SaveService({
     required this.addNote,
     required this.updateNote,
     required this.getNote,
+    this.noteMediaRepository,
   });
 
   Future<String?> saveNote({
     required String? id,
     required String title,
-    required String content,
-    required NoteType type,
-    required List<ChecklistItem> checklistItems,
+    required NoteDocument document,
     required bool isPinned,
     String? folderId,
   }) async {
-    if (!_hasMeaningfulContent(title, content, type, checklistItems)) {
+    if (!_hasMeaningfulContent(title, document)) {
       return null;
     }
 
-    final String finalContent = _buildFinalContent(
-      content,
-      type,
-      checklistItems,
-    );
+    final String encodedContent = NoteDocumentCodec.encode(document);
 
     if (id == null) {
-      return addNote(title, finalContent, type, folderId: folderId);
+      final String newId = await addNote(
+        title,
+        encodedContent,
+        folderId: folderId,
+      );
+      await noteMediaRepository?.syncNoteMedia(
+        noteId: newId,
+        referencedMediaIds: document.referencedImageIds,
+      );
+      return newId;
     }
 
     final Note? existingNote = await getNote(id);
@@ -46,10 +52,12 @@ class SaveService {
 
     if (existingNote != null &&
         existingNote.title == title &&
-        existingNote.content == finalContent &&
-        existingNote.type == type &&
         existingNote.isPinned == isPinned &&
-        existingNote.folderId == targetFolderId) {
+        existingNote.folderId == targetFolderId &&
+        (existingNote.content == encodedContent ||
+            NoteDocumentCodec.decode(
+              existingNote.content,
+            ).contentEquals(document))) {
       return null;
     }
 
@@ -58,40 +66,22 @@ class SaveService {
         id: id,
         folderId: targetFolderId,
         title: title,
-        content: finalContent,
-        type: type,
+        content: encodedContent,
         isPinned: isPinned,
         isPrivate: existingNote?.isPrivate ?? false,
         createdAt: existingNote?.createdAt ?? DateTime.now(),
         updatedAt: DateTime.now(),
       ),
     );
+    await noteMediaRepository?.syncNoteMedia(
+      noteId: id,
+      referencedMediaIds: document.referencedImageIds,
+    );
 
     return null;
   }
 
-  bool _hasMeaningfulContent(
-    String title,
-    String content,
-    NoteType type,
-    List<ChecklistItem> checklistItems,
-  ) {
-    final bool isTitleEmpty = title.trim().isEmpty;
-    final bool isContentEmpty = type == NoteType.list
-        ? checklistItems.every((ChecklistItem item) => item.text.trim().isEmpty)
-        : content.trim().isEmpty;
-
-    return !isTitleEmpty || !isContentEmpty;
-  }
-
-  String _buildFinalContent(
-    String content,
-    NoteType type,
-    List<ChecklistItem> checklistItems,
-  ) {
-    if (type == NoteType.list) {
-      return ChecklistConverter.encode(checklistItems);
-    }
-    return content;
+  bool _hasMeaningfulContent(String title, NoteDocument document) {
+    return title.trim().isNotEmpty || document.hasMeaningfulContent;
   }
 }

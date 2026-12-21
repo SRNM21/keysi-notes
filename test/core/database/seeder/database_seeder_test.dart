@@ -1,8 +1,10 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keysi_notes/core/app/app_dependencies.dart';
-import 'package:keysi_notes/core/config/config.dart';
+import 'package:keysi_notes/core/config/security_config.dart';
 import 'package:keysi_notes/core/contracts/app_setting_repository.dart';
 import 'package:keysi_notes/core/contracts/folder_repository.dart';
 import 'package:keysi_notes/core/contracts/note_repository.dart';
@@ -10,12 +12,15 @@ import 'package:keysi_notes/core/database/app_database.dart';
 import 'package:keysi_notes/core/database/daos/app_setting_dao.dart';
 import 'package:keysi_notes/core/database/daos/folder_dao.dart';
 import 'package:keysi_notes/core/database/daos/note_dao.dart';
+import 'package:keysi_notes/core/database/daos/note_media_dao.dart';
 import 'package:keysi_notes/core/database/repositories/app_setting_repository_impl.dart';
 import 'package:keysi_notes/core/database/repositories/folder_repository_impl.dart';
 import 'package:keysi_notes/core/database/repositories/note_repository_impl.dart';
 import 'package:keysi_notes/core/database/seeder/database_seeder.dart';
 import 'package:keysi_notes/core/security/pin_hasher.dart';
 import 'package:keysi_notes/features/notes/domain/entities/note.dart';
+import 'package:path/path.dart' as p;
+import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 void main() {
   group('DatabaseSeeder Secure PIN Initialization', () {
@@ -53,7 +58,7 @@ void main() {
         SecurityConfig.pinStorageKey,
       );
       expect(storedValue, isNotNull);
-      expect(storedValue, isNot(Config.defaultPin));
+      expect(storedValue, isNot(SecurityConfig.defaultPin));
       expect(
         storedValue,
         startsWith(
@@ -66,7 +71,7 @@ void main() {
 
       final Stopwatch stopwatch = Stopwatch()..start();
       final bool isValid = await appSettingRepository.verifyPin(
-        Config.defaultPin,
+        SecurityConfig.defaultPin,
       );
       stopwatch.stop();
       expect(isValid, isTrue);
@@ -124,7 +129,10 @@ void main() {
       await seeder.seed();
 
       expect(await appSettingRepository.verifyPin(customPin), isTrue);
-      expect(await appSettingRepository.verifyPin(Config.defaultPin), isFalse);
+      expect(
+        await appSettingRepository.verifyPin(SecurityConfig.defaultPin),
+        isFalse,
+      );
 
       final String? hashAfterSeed = await appSettingDao.getValue(
         SecurityConfig.pinStorageKey,
@@ -140,14 +148,20 @@ void main() {
       ]);
 
       expect(await appSettingRepository.hasPin(), isTrue);
-      expect(await appSettingRepository.verifyPin(Config.defaultPin), isTrue);
+      expect(
+        await appSettingRepository.verifyPin(SecurityConfig.defaultPin),
+        isTrue,
+      );
     });
 
     test(
       'PIN configuration, deletion, and reset workflow persists correctly',
       () async {
         await seeder.seed();
-        expect(await appSettingRepository.verifyPin(Config.defaultPin), isTrue);
+        expect(
+          await appSettingRepository.verifyPin(SecurityConfig.defaultPin),
+          isTrue,
+        );
 
         await appSettingRepository.deletePin();
         expect(await appSettingRepository.hasPin(), isFalse);
@@ -157,7 +171,7 @@ void main() {
         expect(await appSettingRepository.hasPin(), isTrue);
         expect(await appSettingRepository.verifyPin(newPin), isTrue);
         expect(
-          await appSettingRepository.verifyPin(Config.defaultPin),
+          await appSettingRepository.verifyPin(SecurityConfig.defaultPin),
           isFalse,
         );
       },
@@ -178,7 +192,7 @@ void main() {
           expect(await dependencies.appSettingRepository.hasPin(), isTrue);
           expect(
             await dependencies.appSettingRepository.verifyPin(
-              Config.defaultPin,
+              SecurityConfig.defaultPin,
             ),
             isTrue,
           );
@@ -208,7 +222,7 @@ void main() {
       () async {
         final PinHasher hasher = PinHasher();
         final String legacyHash = await hasher.hash(
-          Config.defaultPin,
+          SecurityConfig.defaultPin,
           iterations: 200000,
         );
         await appSettingDao.setValue(
@@ -219,7 +233,7 @@ void main() {
         expect(hasher.needsRehash(legacyHash), isTrue);
 
         final bool isValid = await appSettingRepository.verifyPin(
-          Config.defaultPin,
+          SecurityConfig.defaultPin,
         );
         expect(isValid, isTrue);
 
@@ -247,7 +261,6 @@ void main() {
         final String noteId = await noteRepository.addNote(
           'Kept Note',
           'Still here after folder delete',
-          NoteType.text,
           folderId: folderId,
         );
 
@@ -258,6 +271,119 @@ void main() {
         final Note? surviving = await noteRepository.getNoteById(noteId);
         expect(surviving, isNotNull);
         expect(surviving!.folderId, isNull);
+      },
+    );
+
+    test(
+      'migrates schema v4 database to v5 by dropping legacy type column while preserving notes and media',
+      () async {
+        final Directory tempDir = await Directory.systemTemp.createTemp(
+          'keysi_migration_v4_v5_',
+        );
+        addTearDown(() async {
+          if (await tempDir.exists()) {
+            await tempDir.delete(recursive: true);
+          }
+        });
+
+        final File dbFile = File(p.join(tempDir.path, 'legacy_v4.sqlite'));
+        final sqlite.Database rawDb = sqlite.sqlite3.open(dbFile.path);
+        rawDb.execute('''
+          CREATE TABLE folders_table (
+            id TEXT NOT NULL PRIMARY KEY,
+            name TEXT NOT NULL DEFAULT '',
+            is_pinned INTEGER NOT NULL DEFAULT 0 CHECK (is_pinned IN (0, 1)),
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL
+          );
+          CREATE TABLE notes_table (
+            id TEXT NOT NULL PRIMARY KEY,
+            folder_id TEXT NULL REFERENCES folders_table (id) ON DELETE SET NULL,
+            title TEXT NOT NULL DEFAULT '',
+            content TEXT NOT NULL DEFAULT '',
+            type TEXT NOT NULL,
+            is_pinned INTEGER NOT NULL DEFAULT 0 CHECK (is_pinned IN (0, 1)),
+            is_private INTEGER NOT NULL DEFAULT 0 CHECK (is_private IN (0, 1)),
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL
+          );
+          CREATE INDEX idx_notes_private_folder ON notes_table (is_private, folder_id);
+          CREATE TABLE app_settings_table (
+            "key" TEXT NOT NULL PRIMARY KEY,
+            value TEXT NOT NULL DEFAULT ''
+          );
+          CREATE TABLE calendar_reminders_table (
+            id TEXT NOT NULL PRIMARY KEY,
+            title TEXT NOT NULL,
+            is_all_day INTEGER NOT NULL DEFAULT 0 CHECK (is_all_day IN (0, 1)),
+            start_date_time INTEGER NOT NULL,
+            end_date_time INTEGER NOT NULL,
+            repeat TEXT NOT NULL,
+            alert_value INTEGER NOT NULL DEFAULT 0,
+            alert_unit TEXT NOT NULL,
+            alert_is_custom INTEGER NOT NULL DEFAULT 0 CHECK (alert_is_custom IN (0, 1)),
+            is_reminder_enabled INTEGER NOT NULL DEFAULT 1 CHECK (is_reminder_enabled IN (0, 1)),
+            is_completed INTEGER NOT NULL DEFAULT 0 CHECK (is_completed IN (0, 1)),
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL
+          );
+          CREATE INDEX idx_calendar_reminders_start ON calendar_reminders_table (start_date_time);
+          CREATE TABLE note_media_table (
+            id TEXT NOT NULL PRIMARY KEY,
+            note_id TEXT NULL REFERENCES notes_table (id) ON DELETE CASCADE,
+            file_name TEXT NOT NULL,
+            mime_type TEXT NOT NULL,
+            width INTEGER NULL,
+            height INTEGER NULL,
+            byte_size INTEGER NOT NULL,
+            created_at INTEGER NOT NULL
+          );
+          CREATE INDEX idx_note_media_note_id ON note_media_table (note_id);
+        ''');
+
+        final int nowEpoch =
+            DateTime(2026, 12, 20).millisecondsSinceEpoch ~/ 1000;
+        rawDb.execute(
+          'INSERT INTO notes_table (id, folder_id, title, content, type, is_pinned, is_private, created_at, updated_at) '
+          "VALUES ('n1', NULL, 'Migrated Note', 'Hello v5', 'text', 1, 0, ?, ?)",
+          <Object?>[nowEpoch, nowEpoch],
+        );
+        rawDb.execute(
+          'INSERT INTO note_media_table (id, note_id, file_name, mime_type, width, height, byte_size, created_at) '
+          "VALUES ('m1', 'n1', 'm1.ksmedia', 'image/png', 100, 100, 64, ?)",
+          <Object?>[nowEpoch],
+        );
+        rawDb.execute('PRAGMA user_version = 4;');
+        rawDb.close();
+
+        final AppDatabase migratedDb = AppDatabase.forTesting(
+          NativeDatabase(dbFile),
+        );
+        addTearDown(migratedDb.close);
+
+        final NoteRepository migratedNoteRepo = NoteRepositoryImpl(
+          NoteDao(migratedDb),
+        );
+        final NoteMediaDao migratedMediaDao = NoteMediaDao(migratedDb);
+
+        final Note? migratedNote = await migratedNoteRepo.getNoteById('n1');
+        expect(migratedNote, isNotNull);
+        expect(migratedNote!.title, 'Migrated Note');
+        expect(migratedNote.content, 'Hello v5');
+        expect(migratedNote.isPinned, isTrue);
+
+        final NoteMediaModel? migratedMedia = await migratedMediaDao
+            .getMediaById('m1');
+        expect(migratedMedia, isNotNull);
+        expect(migratedMedia!.noteId, 'n1');
+
+        final List<QueryRow> columns = await migratedDb
+            .customSelect('PRAGMA table_info(notes_table);')
+            .get();
+        final List<String> columnNames = columns
+            .map((QueryRow row) => row.read<String>('name'))
+            .toList();
+        expect(columnNames, isNot(contains('type')));
       },
     );
   });

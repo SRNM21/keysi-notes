@@ -2,9 +2,11 @@ class SecurityConfig {
   const SecurityConfig._();
 
   static const String databaseFileName = 'notes.sqlite';
-  static const int databaseSchemaVersion = 3;
+  static const int databaseSchemaVersion = 5;
   static const String sqliteCipherPragma = 'PRAGMA cipher;';
   static const String sqliteForeignKeysPragma = 'PRAGMA foreign_keys = ON;';
+  static const String dropNotesTypeColumnSql =
+      'ALTER TABLE notes_table DROP COLUMN type;';
   static const String sqliteMasterCountQuery =
       'SELECT count(*) FROM sqlite_master;';
   static const String sqliteEncryptionUnavailableError =
@@ -83,6 +85,7 @@ class SecurityConfig {
   static const String backupPayloadNotesKey = 'notes';
   static const String backupPayloadRemindersKey = 'calendarReminders';
   static const String backupPayloadSettingsKey = 'settings';
+  static const String backupPayloadMediaKey = 'media';
   static const String backupPayloadPinHashKey = 'pinHash';
   static const String backupPayloadTimeZoneKey = 'timeZone';
   static const String backupPayloadThemeModeKey = 'themeMode';
@@ -92,7 +95,6 @@ class SecurityConfig {
   static const String backupFieldFolderIdKey = 'folderId';
   static const String backupFieldTitleKey = 'title';
   static const String backupFieldContentKey = 'content';
-  static const String backupFieldTypeKey = 'type';
   static const String backupFieldIsPinnedKey = 'isPinned';
   static const String backupFieldIsPrivateKey = 'isPrivate';
   static const String backupFieldIsAllDayKey = 'isAllDay';
@@ -106,6 +108,24 @@ class SecurityConfig {
   static const String backupFieldIsCompletedKey = 'isCompleted';
   static const String backupFieldCreatedAtKey = 'createdAt';
   static const String backupFieldUpdatedAtKey = 'updatedAt';
+  static const String backupFieldNoteIdKey = 'noteId';
+  static const String backupFieldMimeTypeKey = 'mimeType';
+  static const String backupFieldWidthKey = 'width';
+  static const String backupFieldHeightKey = 'height';
+  static const String backupFieldDataKey = 'data';
+
+  static const String noteMediaDirectoryName = 'note_media';
+  static const String noMediaFileName = '.nomedia';
+  static const String noteMediaFileExtension = '.ksmedia';
+  static const String noteMediaTempExtension = '.tmp';
+  static const List<int> mediaMagicBytes = <int>[0x4B, 0x53, 0x4D, 0x31];
+  static const int mediaFormatVersion = 1;
+  static const int mediaNonceLength = 12;
+  static const int mediaMacLength = 16;
+  static const int mediaHeaderByteLength = 33;
+  static const int mediaKeyByteLength = 32;
+  static const String mediaKeyHkdfInfo = 'keysi_notes_media_key:v1';
+  static const String mediaEncryptionAadPrefix = 'keysi_notes_media:v1:';
 
   static const String appUpdateChannelName = 'com.greg.keysi_notes/app_updater';
   static const String appUpdateMethodGetSupportedAbis = 'getSupportedAbis';

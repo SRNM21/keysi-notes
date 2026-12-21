@@ -77,7 +77,9 @@ class NotesListView extends StatelessWidget {
           key: ValueKey<String>(note.id),
           state: state,
           note: note,
-          matchCount: NoteUtils.countMatches(note: note, query: searchQuery),
+          matchCount: searchQuery.isEmpty
+              ? 0
+              : NoteUtils.countMatches(note: note, query: searchQuery),
           folderName: note.folderId == null ? null : folderNames[note.folderId],
           onTap: onNoteTap,
           onLongPress: onNoteLongPress,

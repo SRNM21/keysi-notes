@@ -18,15 +18,15 @@ class TimeZoneEntry extends Equatable {
   });
 
   factory TimeZoneEntry.fromId(String id) {
-    final String city = TimeZoneUtils.cityLabel(id);
-    final String region = TimeZoneUtils.regionLabel(id);
+    final ({String city, String region}) labels = TimeZoneUtils.splitLabels(id);
     final String offset = TimeZoneUtils.formatOffset(id);
-    final String searchIndex = '$id $city $region $offset'.toLowerCase();
+    final String searchIndex = '$id ${labels.city} ${labels.region} $offset'
+        .toLowerCase();
 
     return TimeZoneEntry(
       id: id,
-      city: city,
-      region: region,
+      city: labels.city,
+      region: labels.region,
       offset: offset,
       searchIndex: searchIndex,
     );

@@ -1,1 +1,0 @@
-enum NoteType { text, list }

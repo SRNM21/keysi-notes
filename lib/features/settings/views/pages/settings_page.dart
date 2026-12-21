@@ -32,6 +32,7 @@ import 'package:keysi_notes/features/settings/views/components/time_zone_picker_
 import 'package:keysi_notes/features/settings/views/components/verify_vault_pin_sheet.dart';
 import 'package:keysi_notes/features/settings/views/layouts/settings_layout.dart';
 import 'package:keysi_notes/features/settings/views/pages/about_page.dart';
+import 'package:keysi_notes/features/shared/bloc/note_media_cubit.dart';
 import 'package:keysi_notes/features/shared/utils/navigation_utils.dart';
 import 'package:keysi_notes/features/shared/views/layouts/app_sidebar_drawer.dart';
 import 'package:keysi_notes/features/shared/views/layouts/bloc_layout.dart';
@@ -169,6 +170,11 @@ class SettingsPage extends StatelessWidget {
     if (themeCubit != null && !themeCubit.isClosed) {
       unawaited(themeCubit.loadThemeMode());
     }
+
+    final NoteMediaCubit? mediaCubit = context.readOrNull<NoteMediaCubit>();
+    if (mediaCubit != null && !mediaCubit.isClosed) {
+      mediaCubit.notifyMediaChanged();
+    }
   }
 
   @override
@@ -288,38 +294,69 @@ class SettingsPage extends StatelessWidget {
                   },
                 ),
               ],
-              child: _buildBody(context, state, updateState),
+              child: _SettingsPageBody(
+                state: state,
+                updateState: updateState,
+                onEditTimeZone: (SettingsLoaded loaded) =>
+                    unawaited(_handleEditTimeZone(context, loaded)),
+                onEditPin: () => unawaited(_handleEditPin(context)),
+                onCreateBackup: () => unawaited(_handleCreateBackup(context)),
+                onRestoreBackup: () => unawaited(_handleRestoreBackup(context)),
+                onOpenAbout: () => _handleOpenAbout(context),
+                onViewReleaseNotes: () =>
+                    _handleViewReleaseNotes(context, updateState),
+              ),
             );
           },
         );
       },
     );
   }
+}
 
-  Widget _buildBody(
-    BuildContext context,
-    SettingsState state,
-    AppUpdateState updateState,
-  ) {
+class _SettingsPageBody extends StatelessWidget {
+  final SettingsState state;
+  final AppUpdateState updateState;
+  final ValueChanged<SettingsLoaded> onEditTimeZone;
+  final VoidCallback onEditPin;
+  final VoidCallback onCreateBackup;
+  final VoidCallback onRestoreBackup;
+  final VoidCallback onOpenAbout;
+  final VoidCallback onViewReleaseNotes;
+
+  const _SettingsPageBody({
+    required this.state,
+    required this.updateState,
+    required this.onEditTimeZone,
+    required this.onEditPin,
+    required this.onCreateBackup,
+    required this.onRestoreBackup,
+    required this.onOpenAbout,
+    required this.onViewReleaseNotes,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     if (state is SettingsLoaded) {
+      final SettingsLoaded loaded = state as SettingsLoaded;
       final SettingsBloc bloc = context.read<SettingsBloc>();
       final AppUpdateCubit updateCubit = context.read<AppUpdateCubit>();
       return SettingsLayout(
-        state: state,
+        state: loaded,
         updateState: updateState,
         onThemeModeSelected: (AppThemeMode mode) =>
             bloc.add(SelectThemeMode(mode)),
-        onEditTimeZone: () => unawaited(_handleEditTimeZone(context, state)),
-        onEditPin: () => unawaited(_handleEditPin(context)),
-        onCreateBackup: () => unawaited(_handleCreateBackup(context)),
-        onRestoreBackup: () => unawaited(_handleRestoreBackup(context)),
-        onOpenAbout: () => _handleOpenAbout(context),
+        onEditTimeZone: () => onEditTimeZone(loaded),
+        onEditPin: onEditPin,
+        onCreateBackup: onCreateBackup,
+        onRestoreBackup: onRestoreBackup,
+        onOpenAbout: onOpenAbout,
         onCheckForUpdates: () =>
             unawaited(updateCubit.checkForUpdate(userInitiated: true)),
         onStartUpdate: () => unawaited(updateCubit.startUpdate()),
         onCancelUpdateDownload: updateCubit.cancelDownload,
         onInstallUpdate: () => unawaited(updateCubit.installDownloadedUpdate()),
-        onViewReleaseNotes: () => _handleViewReleaseNotes(context, updateState),
+        onViewReleaseNotes: onViewReleaseNotes,
       );
     }
 
@@ -336,7 +373,11 @@ class SettingsPage extends StatelessWidget {
             Expanded(
               child: Center(
                 child: state is SettingsError
-                    ? Text(AppStrings.errorPrefix(state.message))
+                    ? Text(
+                        AppStrings.errorPrefix(
+                          (state as SettingsError).message,
+                        ),
+                      )
                     : const CircularProgressIndicator(),
               ),
             ),

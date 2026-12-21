@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:keysi_notes/core/config/config.dart';
+import 'package:keysi_notes/core/config/app_dimensions.dart';
+import 'package:keysi_notes/core/config/app_strings.dart';
 import 'package:keysi_notes/core/style/app_style.dart';
 import 'package:keysi_notes/features/folders/bloc/folders_bloc.dart';
 import 'package:keysi_notes/features/folders/domain/entities/folder.dart';
-import 'package:keysi_notes/features/notes/views/components/folder_filter_chip.dart';
+import 'package:keysi_notes/features/shared/views/components/keysi_buttons.dart';
 
 class FolderListView extends StatefulWidget {
   final FoldersLoaded state;
@@ -16,7 +17,7 @@ class FolderListView extends StatefulWidget {
     required this.state,
     required this.selectedFolderId,
     required this.onFolderSelected,
-    this.height = Config.folderItemHeight,
+    this.height = AppDimensions.folderItemHeight,
   });
 
   @override
@@ -106,16 +107,16 @@ class _FolderListViewState extends State<FolderListView> {
         child: Row(
           spacing: AppStyle.s3,
           children: <Widget>[
-            FolderFilterChip(
+            KeysiChoiceChip(
               key: _getFolderKey(null),
-              name: AppStrings.allFoldersLabel,
+              label: AppStrings.allFoldersLabel,
               isSelected: widget.selectedFolderId == null,
               onTap: () => widget.onFolderSelected(null),
             ),
             for (final Folder folder in folders)
-              FolderFilterChip(
+              KeysiChoiceChip(
                 key: _getFolderKey(folder.id),
-                name: folder.name,
+                label: folder.name,
                 isSelected: widget.selectedFolderId == folder.id,
                 onTap: () => widget.onFolderSelected(folder.id),
               ),

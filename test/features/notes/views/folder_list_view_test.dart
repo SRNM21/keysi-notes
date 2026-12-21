@@ -5,8 +5,8 @@ import 'package:keysi_notes/core/style/app_style.dart';
 import 'package:keysi_notes/core/theme/app_theme.dart';
 import 'package:keysi_notes/features/folders/bloc/folders_bloc.dart';
 import 'package:keysi_notes/features/folders/domain/entities/folder.dart';
-import 'package:keysi_notes/features/notes/views/components/folder_filter_chip.dart';
 import 'package:keysi_notes/features/notes/views/layouts/folder_list_view.dart';
+import 'package:keysi_notes/features/shared/views/components/keysi_buttons.dart';
 import 'package:keysi_notes/features/shared/views/components/notes_searchbar.dart';
 import 'package:keysi_notes/features/shared/views/layouts/collapsible_search_list_layout.dart';
 
@@ -59,7 +59,7 @@ void main() {
           find.byType(NotesSearchbar),
         );
         final Offset allChipTopLeft = tester.getTopLeft(
-          find.byType(FolderFilterChip),
+          find.byType(KeysiChoiceChip),
         );
         final Size folderListSize = tester.getSize(find.byType(FolderListView));
 
@@ -107,7 +107,7 @@ void main() {
 
         final Finder allChipFinder = find.ancestor(
           of: find.text(AppStrings.allFoldersLabel),
-          matching: find.byType(FolderFilterChip),
+          matching: find.byType(KeysiChoiceChip),
         );
         final double initialLeft = tester.getTopLeft(allChipFinder).dx;
         expect(initialLeft, AppStyle.s5);
@@ -123,7 +123,7 @@ void main() {
 
         final Finder lastChipFinder = find.ancestor(
           of: find.text('Folder Number 7'),
-          matching: find.byType(FolderFilterChip),
+          matching: find.byType(KeysiChoiceChip),
         );
         final double lastChipRight = tester.getTopRight(lastChipFinder).dx;
         expect(lastChipRight, closeTo(375 - AppStyle.s5, 0.01));
@@ -177,7 +177,7 @@ void main() {
 
         final Finder allChipFinder = find.ancestor(
           of: find.text(AppStrings.allFoldersLabel),
-          matching: find.byType(FolderFilterChip),
+          matching: find.byType(KeysiChoiceChip),
         );
         expect(tester.getTopLeft(allChipFinder).dx, 44 + AppStyle.s5);
         expect(tester.takeException(), isNull);

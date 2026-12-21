@@ -33,8 +33,36 @@ class AppStrings {
   static const String saveReminderTooltip = 'Save Reminder';
   static const String clearKeypadTooltip = 'Clear PIN';
   static const String backspaceTooltip = 'Backspace';
-  static const String createMenuTooltip = 'Create note or list';
-  static const String closeCreateMenuTooltip = 'Close create menu';
+  static const String newNoteTooltip = 'New note';
+  static const String undoTooltip = 'Undo';
+  static const String redoTooltip = 'Redo';
+  static const String formatToolbarTooltip = 'Text formatting';
+  static const String formatToolbarActiveValue = 'Active';
+  static const String closeFormatToolbarTooltip = 'Close formatting';
+  static const String formatHighlightTooltip = 'Highlight';
+  static const String formatHeading1Tooltip = 'Heading 1';
+  static const String formatHeading2Tooltip = 'Heading 2';
+  static const String formatHeading3Tooltip = 'Heading 3';
+  static const String formatBoldTooltip = 'Bold';
+  static const String formatItalicTooltip = 'Italic';
+  static const String formatUnderlineTooltip = 'Underline';
+  static const String formatStrikethroughTooltip = 'Strikethrough';
+  static const String formatBulletListTooltip = 'Bulleted list';
+  static const String formatOrderedListTooltip = 'Numbered list';
+  static const String formatCheckboxTooltip = 'Checkbox';
+  static const String formatDividerTooltip = 'Horizontal line';
+  static const String formatImageTooltip = 'Insert image';
+  static const String formatQuoteTooltip = 'Quote';
+  static const String formatAlignLeftTooltip = 'Align left';
+  static const String formatAlignCenterTooltip = 'Align center';
+  static const String formatAlignRightTooltip = 'Align right';
+  static const String formatIndentIncreaseTooltip = 'Indent in';
+  static const String formatIndentDecreaseTooltip = 'Indent out';
+  static const String removeDividerTooltip = 'Remove line';
+  static const String viewImageTooltip = 'View full size';
+  static const String minimizeImageTooltip = 'Minimize image';
+  static const String maximizeImageTooltip = 'Maximize image';
+  static const String removeImageTooltip = 'Remove image';
 
   static const String cancelAction = 'Cancel';
   static const String deleteAction = 'Delete';
@@ -50,17 +78,17 @@ class AppStrings {
   static const String doneAction = 'Done';
   static const String todayLabel = 'Today';
 
-  static const String newNoteAction = 'new note';
-  static const String newListAction = 'new list';
   static const String searchNotesHint = 'Search notes';
   static const String previewTitleDefault = 'Untitled';
   static const String ellipsis = '...';
+  static const String bulletSymbol = '•';
+  static const String orderedListSuffix = '.';
   static const String matchSingular = 'match';
   static const String matchPlural = 'matches';
   static const String noteSingular = 'note';
   static const String folderSingular = 'folder';
   static const String characterSingular = 'character';
-  static const String itemSingular = 'item';
+  static const String imageSingular = 'image';
   static const String emptyNotesTitle = 'No notes yet';
   static const String emptyNotesMessage = 'Tap + to create your first note';
   static const String permanentDeleteWarning =
@@ -84,10 +112,24 @@ class AppStrings {
 
   static const String noteEditorTitleHint = 'Title';
   static const String noteEditorContentHint = 'Start typing';
-  static const String noteEditorListHint = 'New item';
+  static const String noteEditorCheckboxHint = 'To-do';
+  static const String noteEditorQuoteHint = 'Quote';
   static const String noteNotFoundError = 'Note not found';
   static const String folderUnavailableError =
       'Selected folder is no longer available';
+  static const String pickImageDialogTitle = 'Select Image';
+  static const String imageUnavailableLabel = 'Image unavailable';
+  static const String imageInvalidError =
+      'Please select a valid image file (PNG, JPG, WebP, GIF, or BMP).';
+  static const String imageTooLargeError =
+      'Image is too large. Please choose an image under 15 MB.';
+  static const String imageInsertErrorMessage =
+      'Unable to insert image. Please try again.';
+  static const String mimeTypePng = 'image/png';
+  static const String mimeTypeJpeg = 'image/jpeg';
+  static const String mimeTypeWebp = 'image/webp';
+  static const String mimeTypeGif = 'image/gif';
+  static const String mimeTypeBmp = 'image/bmp';
 
   static const String vaultHeaderTitle = 'Secret Vault';
   static const String vaultPinPrompt =
@@ -257,9 +299,36 @@ class AppStrings {
   static const String customAlertValueFieldKey = 'custom_alert_value_field';
   static const String applyCustomAlertButtonKey = 'apply_custom_alert_button';
 
-  static const String checklistIdKey = 'id';
-  static const String checklistTextKey = 'text';
-  static const String checklistCompletedKey = 'isCompleted';
+  static const String docVersionKey = 'keysiDocVersion';
+  static const String docBlocksKey = 'blocks';
+  static const String docBlockIdKey = 'id';
+  static const String docBlockTypeKey = 'type';
+  static const String docBlockTextKey = 'text';
+  static const String docBlockSpansKey = 'spans';
+  static const String docBlockAlignKey = 'align';
+  static const String docBlockIndentKey = 'indent';
+  static const String docBlockCheckedKey = 'checked';
+  static const String docBlockImageIdKey = 'imageId';
+  static const String docBlockImageWidthKey = 'width';
+  static const String docBlockImageHeightKey = 'height';
+  static const String docBlockImageMinimizedKey = 'minimized';
+  static const String docSpanStartKey = 's';
+  static const String docSpanEndKey = 'e';
+  static const String docSpanBoldKey = 'b';
+  static const String docSpanItalicKey = 'i';
+  static const String docSpanUnderlineKey = 'u';
+  static const String docSpanStrikethroughKey = 'k';
+  static const String docSpanHighlightKey = 'h';
+  static const String editorTitleFieldKey = 'editor_title_field';
+  static const String editorToolbarKey = 'editor_formatting_toolbar';
+  static const String editorPrimaryToolbarKey = 'editor_primary_toolbar';
+  static const String editorExpandedToolbarKey = 'editor_expanded_toolbar';
+  static const String editorImageToolbarButtonKey =
+      'editor_image_toolbar_button';
+  static const String editorFormatActiveDotKey = 'editor_format_active_dot';
+  static const String imageLightboxKey = 'note_image_lightbox';
+  static const String createNoteFabKey = 'create_note_fab';
+  static const String textInputHideChannelMethod = 'TextInput.hide';
   static const String zeroPadChar = '0';
 
   static const String reminderNotificationChannelId = 'keysi_calendar_alarms';
@@ -295,6 +364,7 @@ class AppStrings {
   static const String timeZoneUpdateErrorMessage =
       'Unable to update time zone. Please try again.';
   static const String utcPrefix = 'UTC';
+  static const String utcZeroOffset = 'UTC+00:00';
   static const String timeZoneSlash = '/';
   static const String timeZoneUnderscore = '_';
   static const String spaceChar = ' ';
@@ -463,6 +533,7 @@ class AppStrings {
   static const String changePinStartOverKey = 'change_pin_start_over';
 
   static String selectedCountLabel(int count) => '$count selected';
+  static String extraImagesBadgeLabel(int count) => '+$count';
   static String minutesAgoLabel(int minutes) => '$minutes min ago';
   static String inDaysLabel(int days) => 'In $days days';
   static String daysAgoLabel(int days) => '$days days ago';

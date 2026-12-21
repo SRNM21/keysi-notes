@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:keysi_notes/core/config/app_strings.dart';
 import 'package:keysi_notes/core/contracts/folder_repository.dart';
+import 'package:keysi_notes/core/contracts/note_media_repository.dart';
 import 'package:keysi_notes/core/database/app_database.dart';
 import 'package:keysi_notes/core/database/daos/folder_dao.dart';
 import 'package:keysi_notes/core/database/daos/note_dao.dart';
@@ -11,8 +12,9 @@ import 'package:uuid/uuid.dart';
 class FolderRepositoryImpl implements FolderRepository {
   final FolderDao dao;
   final NoteDao noteDao;
+  final NoteMediaRepository? mediaRepository;
 
-  FolderRepositoryImpl(this.dao, this.noteDao);
+  FolderRepositoryImpl(this.dao, this.noteDao, {this.mediaRepository});
 
   @override
   Future<String> addFolder(String name) async {
@@ -43,6 +45,13 @@ class FolderRepositoryImpl implements FolderRepository {
   }) async {
     if (ids.isEmpty) return;
 
+    if (deleteNotes) {
+      final List<String> noteIds = await noteDao.getPublicNoteIdsByFolderIds(
+        ids,
+      );
+      await mediaRepository?.deleteMediaForNotes(noteIds);
+    }
+
     await dao.attachedDatabase.transaction(() async {
       if (deleteNotes) {
         await noteDao.deleteNotesByFolderIds(ids);
@@ -54,16 +63,12 @@ class FolderRepositoryImpl implements FolderRepository {
 
   @override
   Future<Folder?> getFolderById(String id) async {
-    try {
-      final (FolderModel model, int noteCount) = await (
-        dao.getFolderById(id),
-        noteDao.getNoteCountByFolderId(id),
-      ).wait;
+    final (FolderModel? model, int noteCount) = await (
+      dao.getFolderById(id),
+      noteDao.getNoteCountByFolderId(id),
+    ).wait;
 
-      return _toDomain(model, noteCount);
-    } catch (_) {
-      return null;
-    }
+    return model == null ? null : _toDomain(model, noteCount);
   }
 
   @override

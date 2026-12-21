@@ -1,22 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:keysi_notes/core/config/config.dart';
+import 'package:keysi_notes/core/config/app_dimensions.dart';
+import 'package:keysi_notes/core/config/app_routes.dart';
+import 'package:keysi_notes/core/config/app_strings.dart';
 import 'package:keysi_notes/core/extensions/bloc.dart';
 import 'package:keysi_notes/core/extensions/notes.dart';
 import 'package:keysi_notes/core/style/app_style.dart';
 import 'package:keysi_notes/features/folders/bloc/folders_bloc.dart';
 import 'package:keysi_notes/features/notes/bloc/notes_bloc.dart';
 import 'package:keysi_notes/features/notes/domain/entities/note.dart';
-import 'package:keysi_notes/features/notes/views/components/expandable_fab.dart';
-import 'package:keysi_notes/features/notes/views/components/expandable_fab_item.dart';
+import 'package:keysi_notes/features/notes/views/components/create_note_fab.dart';
 import 'package:keysi_notes/features/notes/views/layouts/folder_list_view.dart';
 import 'package:keysi_notes/features/notes/views/layouts/home_layout.dart';
 import 'package:keysi_notes/features/shared/views/components/empty_note_display.dart';
 import 'package:keysi_notes/features/shared/views/layouts/collapsible_search_list_layout.dart';
 import 'package:keysi_notes/features/shared/views/layouts/notes_list_view.dart';
 import 'package:keysi_notes/features/shared/views/layouts/scrollable_state_placeholder.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class HomePage extends StatefulWidget {
   final String? selectedFolderId;
@@ -93,22 +93,18 @@ class _HomePageState extends State<HomePage> {
           onFolderSelected: (String? folderId) {
             context.notesBloc.add(SelectNotesFolder(folderId));
           },
-          child: ExpandableFab(
-            visible: !isSelectionMode,
-            icon: LucideIcons.plus600,
-            children: <ExpandableFabItem>[
-              ExpandableFabItem(
-                icon: LucideIcons.notebookText600,
-                label: AppStrings.newNoteAction,
-                onPressed: () => context.push(AppRoutes.newNote(NoteType.text)),
-              ),
-              ExpandableFabItem(
-                icon: LucideIcons.clipboardList600,
-                label: AppStrings.newListAction,
-                onPressed: () => context.push(AppRoutes.newNote(NoteType.list)),
+          child: Stack(
+            fit: StackFit.expand,
+            children: <Widget>[
+              _HomePageContent(notesState: notesState),
+              CreateNoteFab(
+                visible: !isSelectionMode,
+                onPressed: () {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  context.push(AppRoutes.noteNew);
+                },
               ),
             ],
-            child: _HomePageContent(notesState: notesState),
           ),
         );
       },
@@ -203,6 +199,12 @@ class _HomeFolderFilterStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<FoldersBloc, FoldersState>(
+      buildWhen: (FoldersState previous, FoldersState current) {
+        if (previous is FoldersLoaded && current is FoldersLoaded) {
+          return previous.folders != current.folders;
+        }
+        return previous.runtimeType != current.runtimeType;
+      },
       builder: (BuildContext context, FoldersState foldersState) {
         if (foldersState is FoldersLoaded) {
           return FolderListView(
@@ -220,7 +222,7 @@ class _HomeFolderFilterStrip extends StatelessWidget {
           );
         }
 
-        return const SizedBox(height: Config.folderItemHeight);
+        return const SizedBox(height: AppDimensions.folderItemHeight);
       },
     );
   }

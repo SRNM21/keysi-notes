@@ -4,12 +4,7 @@ abstract interface class NoteRepository {
   Future<List<Note>> getPublicNotes();
   Future<List<Note>> getPrivateNotes();
   Future<Note?> getNoteById(String id);
-  Future<String> addNote(
-    String title,
-    String content,
-    NoteType type, {
-    String? folderId,
-  });
+  Future<String> addNote(String title, String content, {String? folderId});
   Future<void> deleteNotes(List<String> ids);
   Future<void> updateNote(Note note);
   Future<int> countPublicNotes();
